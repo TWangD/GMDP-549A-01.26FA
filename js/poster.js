@@ -223,13 +223,9 @@ let titleSize,subSize;
 function drawHeader(t){
  // no band: the header sits straight on the aluminum, marked only by a fine tick ruler
  ctx.fillStyle='rgba(0,0,0,.45)';for(let x=M,i=0;x<=W-M;x+=16,i++)ctx.fillRect(x,HB,1.5,i%10===0?16:i%5===0?10:5);
- // the ruler doubles as the puppet bar: a hairline rail the strings hang from
- ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(M,HB-1,W-2*M,1);
- ctx.fillStyle='rgba(0,0,0,.6)';ctx.font=`600 11px ${BODY}`;if('letterSpacing' in ctx)ctx.letterSpacing='2px';
- ctx.fillText('34.53° N  ·  118.61° W  ·  SEASONAL FISHING ROUTES',M,HB-14);if('letterSpacing' in ctx)ctx.letterSpacing='0px';
  ctx.fillStyle=INK;ctx.font=`500 150px ${HEAD}`;ctx.fillText('CASTAIC',M-4,158);
  // black rule that sweeps in under the title and stays
- const bw=440*(reduce?1:Math.min(1,t/1.2));ctx.fillRect(M,170,bw,2);
+ const bw=440*(reduce?1:Math.min(1,t/1.2));ctx.fillRect(M,172,bw,6);
 }
 function drawLegend(){
  const y=H-118,x0=W-M-676;
@@ -356,9 +352,8 @@ function drawStrings(sway,ie){
  ctx.save();ctx.globalAlpha=.25+.6*ie;ctx.lineWidth=1;
  for(const s of secs){const part=parts[s.id],sw=sway[s.id]||0;
   for(const p of anchors[s.id]){const [tx,ty,tz]=P.transform(part,p.x,p.y,p.z);proj(tx,ty,tz,tmp,0);const bx=tmp[0],by=tmp[1];proj(tx-sw,ty,tz,tmp,0);const topX=tmp[0];
-   if(by<HB+14||topX<M||topX>W-M)continue; // only strings that can hang from the bar
-   ctx.strokeStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.moveTo(topX,HB);ctx.lineTo(bx,by);ctx.stroke();
-   ctx.fillStyle=INK;ctx.fillRect(topX-2.5,HB-3,5,5); // clip on the bar
+   const g=ctx.createLinearGradient(0,0,0,Math.max(1,by));g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.3,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,.75)');
+   ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(topX,0);ctx.lineTo(bx,by);ctx.stroke();
    ctx.fillStyle='rgba(0,0,0,.8)';ctx.beginPath();ctx.arc(bx,by,2,0,7);ctx.fill();}}
  ctx.restore();
 }
