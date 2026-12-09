@@ -258,7 +258,7 @@ function drawProgress(cur,frac){
 
 // ---------- scroll-driven loop ----------
 // Scroll position drives the poster: the first stretch assembles the lake, then each month gets an equal stretch.
-const INTRO=.07,LOOP=43.2;
+const INTRO=.1,LOOP=43.2;
 // Default view when the page opens (Tian's chosen setting): rotation 1°, tilt 12°, height 1.1×, spread 0% (together), zoom 250%
 const DEF={yaw:1,tilt:12,relief:1.1,spread:0,zoom:2.5};
 let cur=0,shown=0,changedAt=-9,dir=1,idleAt=0,clock=0,last=null,sp=0,target=0,dragYaw=DEF.yaw,S2=1,kickS=0,kickLt=null;
@@ -377,20 +377,23 @@ function draw(t,p){
  drawGhosts(t);
  drawRipple(t,t-(draw.lt??t));draw.lt=t;
  drawHeader(t);
- ctx.save();ctx.globalAlpha=.3+.7*ie;drawTerrain();drawOutlines();drawShore();ctx.restore();
+ const L=1-st.ie; // landing weight: 1 at the top of the page (all routes), 0 once January starts
+ ctx.save();ctx.globalAlpha=Math.max(.3+.7*ie,L>0?1:0);drawTerrain();drawOutlines();drawShore();ctx.restore();
  drawStrings(sway,ie);
  const grow=st.ie<1?0:reduce?1:Math.min(1,Math.max(0,(t-changedAt-.25)/1.3));
- drawOverlay(t,cur,grow);
+ if(L>0)drawAllRoutes(t,L);
+ ctx.save();ctx.globalAlpha=1-L;drawOverlay(t,cur,grow);ctx.restore();
  if(st.ie<1)drawScrollCue(t,1-st.ie);
  drawSeasonWipe(t);
  drawLegend();
  // ticker with a wipe between months
  const w=reduce?1:Math.min(1,(t-changedAt)/.6),we=1-Math.pow(1-w,3),wx=TX+(TR-TX)*we;
  // number rolls, words wipe in behind a black bar
- ctx.save();ctx.beginPath();ctx.rect(0,TOP,TX-14,TH+6);ctx.clip();
+ if(L>0)drawLanding(L);
+ ctx.save();ctx.globalAlpha=1-L;ctx.beginPath();ctx.rect(0,TOP,TX-14,TH+6);ctx.clip();
  if(w<1){drawNumber(shown,-dir*160*we);drawNumber(cur,dir*160*(1-we));}else drawNumber(cur,0);ctx.restore();
- ctx.save();ctx.beginPath();ctx.rect(TX,TOP,wx-TX,TH);ctx.clip();drawTicker(cur);ctx.restore();
- if(w<1){ctx.save();ctx.beginPath();ctx.rect(wx,TOP,TR-wx,TH);ctx.clip();drawTicker(shown);ctx.restore();ctx.fillStyle=INK;ctx.fillRect(wx-5,TOP,10,TH);}
+ ctx.save();ctx.globalAlpha=1-L;ctx.beginPath();ctx.rect(TX,TOP,wx-TX,TH);ctx.clip();drawTicker(cur);ctx.restore();
+ if(w<1&&L===0){ctx.save();ctx.beginPath();ctx.rect(wx,TOP,TR-wx,TH);ctx.clip();drawTicker(shown);ctx.restore();ctx.fillStyle=INK;ctx.fillRect(wx-5,TOP,10,TH);}
  drawProgress(cur,st.ie<1?0:st.f);
  // light passing over the metal, then film grain
  if(!reduce){const ph=((t%9)/9)*2.4-.7,g=ctx.createLinearGradient(W*ph-500,0,W*ph+200,H*.55);
@@ -399,6 +402,26 @@ function draw(t,p){
  // glints (sparkle stars) removed at Tian's request
  ctx.save();ctx.globalCompositeOperation='soft-light';const gx=reduce?0:Math.floor(rnd()*256),gy=reduce?0:Math.floor(rnd()*256);
  ctx.translate(-gx,-gy);ctx.fillStyle=grain;ctx.fillRect(gx,gy,W,H);ctx.restore();
+}
+// landing page: every month's route at once, each ending at its fishing spot
+function drawAllRoutes(t,a){
+ ctx.save();ctx.globalAlpha=a;ctx.lineCap='round';ctx.lineJoin='round';
+ for(const m of months){const runs=polyScreen(m.route);
+  ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=2.2;strokeRuns(runs,1);
+  ctx.strokeStyle=PAPER;ctx.lineWidth=1;ctx.setLineDash([6,6]);ctx.lineDashOffset=reduce?0:-t*24;strokeRuns(runs,1);ctx.setLineDash([]);}
+ ctx.font=`600 13px ${BODY}`;
+ months.forEach((m,i)=>{const [x,y]=screen(m.x,m.y,0);ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=INK;ctx.stroke();
+  ctx.fillStyle=INK;ctx.fillText(String(i+1).padStart(2,'0'),x+8,y-7);});
+ const [sx,sy]=screen(...START,0);ctx.beginPath();ctx.arc(sx,sy,6,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke();
+ ctx.restore();
+}
+function drawLanding(a){
+ ctx.save();ctx.globalAlpha=a;ctx.fillStyle=INK;
+ ctx.font=`600 148px ${HEAD}`;ctx.fillText('12',M-6,TOP+124);
+ ctx.font=`600 ${fitSize('ALL ROUTES',HEAD,TR-TX,70)}px ${HEAD}`;ctx.fillText('ALL ROUTES',TX,TOP+58);
+ ctx.font=`600 21px ${BODY}`;ctx.fillText('A year of fishing · one launch point',TX,TOP+94);
+ ctx.font=`400 21px ${BODY}`;ctx.fillText('Scroll to follow the routes month by month',TX,TOP+124);
+ ctx.restore();
 }
 function drawScrollCue(t,a){
  ctx.save();ctx.globalAlpha=Math.min(1,a*1.4);const y=H-230+(reduce?0:Math.abs(Math.sin(t*2.2))*-14);
