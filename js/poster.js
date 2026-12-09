@@ -333,11 +333,14 @@ function drawGlints(t){
   const r=(4+18*Math.sin(Math.PI*a))*(g.life/1.6);ctx.fillStyle=`rgba(255,255,255,${Math.sin(Math.PI*a)})`;
   ctx.beginPath();ctx.moveTo(g.x,g.y-r);ctx.quadraticCurveTo(g.x,g.y,g.x+r*.9,g.y);ctx.quadraticCurveTo(g.x,g.y,g.x,g.y+r);ctx.quadraticCurveTo(g.x,g.y,g.x-r*.9,g.y);ctx.quadraticCurveTo(g.x,g.y,g.x,g.y-r);ctx.fill();}
 }
-// very faint square grid on the aluminum
-function drawGrid(){
- ctx.save();ctx.strokeStyle='rgba(0,0,0,.05)';ctx.lineWidth=1;ctx.beginPath();const g=48;
- for(let x=(W%g)/2;x<=W;x+=g){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=(H%g)/2;y<=H;y+=g){ctx.moveTo(0,y);ctx.lineTo(W,y);}
- ctx.stroke();ctx.restore();
+// faint ghosts of the shoreline scattered over the aluminum, each turning very slowly
+const GHOSTS=[[.12,.38,.55,-.3],[.42,.2,.38,.5],[.8,.3,.5,.2],[.25,.78,.45,.9],[.62,.66,.6,-.7],[.92,.82,.36,1.3],[.05,.08,.3,2.1]];
+function drawGhosts(t){
+ if(!data)return;
+ if(!drawGhosts.p){const g=new Path2D();data.shore.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();drawGhosts.p=g;}
+ ctx.save();ctx.strokeStyle='rgba(0,0,0,.06)';
+ GHOSTS.forEach(([fx,fy,sc,r],i)=>{ctx.save();ctx.translate(fx*W,HB+fy*(H-HB));ctx.rotate(r+(reduce?0:.06*Math.sin(t*.04+i)));ctx.scale(sc,sc);ctx.translate(-890,-760);ctx.lineWidth=2/sc;ctx.stroke(drawGhosts.p);ctx.restore();});
+ ctx.restore();
 }
 // two hairline strings per piece, from above the sheet down to the highest ground in each half of the piece
 let anchors=null;
@@ -367,7 +370,7 @@ function draw(t,p){
  const sway={};
  if(!reduce)for(const id in FLOAT){const ph=FLOAT[id];sway[id]=12*Math.sin(t*2*Math.PI/5.2+ph);parts[id].dx+=sway[id];parts[id].dz+=9*Math.sin(t*2*Math.PI/6.5+ph*.6)+22*Math.abs(kick);}
  ctx.fillStyle=metal;ctx.fillRect(0,0,W,H);
- drawGrid();
+ drawGhosts(t);
  drawRipple(t,t-(draw.lt??t));draw.lt=t;
  drawStrings(sway,ie);
  drawHeader(t);
