@@ -199,7 +199,7 @@ const SECT={west:['01 · WESTERN ARM',330,430],east:['02 · EASTERN ARM',1390,42
 const dots=[];let hover=-1;
 function drawOverlay(t,cur,grow){
  // other months: quiet dots (bigger when hovered)
- months.forEach((m,i)=>{const [x,y]=screen(m.x,m.y,0);dots[i]=[x,y];if(i===cur)return;const r=i===hover?9:4.5;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke();});
+ months.forEach((m,i)=>{const [x,y]=screen(m.x,m.y,0);dots[i]=[x,y];if(i===cur)return;const r=i===hover?9:4.5;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=INK;ctx.stroke();});
  const m=months[cur],ease=1-Math.pow(1-grow,3);
  const runs=polyScreen(m.route);
  ctx.lineCap='round';ctx.lineJoin='round';
@@ -208,7 +208,7 @@ function drawOverlay(t,cur,grow){
  drawSpot(m,t,Math.max(0,(grow-.6)/.4));
  // start point
  const [sx,sy]=screen(...START,0);
- ctx.beginPath();ctx.arc(sx,sy,6,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke();
+ ctx.beginPath();ctx.arc(sx,sy,6,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=INK;ctx.stroke();
  // raised pin with the month number
  const [bx,by]=screen(m.x,m.y,0),[,ty]=screen(m.x,m.y,150),py=by+(ty-by)*ease;
  if(py+22<by){ctx.strokeStyle=PAPER;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx,py+22);ctx.stroke();}
@@ -415,9 +415,9 @@ function drawAllRoutes(t,a){
   ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=2.2;strokeRuns(runs,1);
   ctx.strokeStyle=PAPER;ctx.lineWidth=1;ctx.setLineDash([6,6]);ctx.lineDashOffset=reduce?0:-t*24;strokeRuns(runs,1);ctx.setLineDash([]);}
  ctx.font=`600 13px ${BODY}`;
- months.forEach((m,i)=>{const [x,y]=screen(m.x,m.y,0);ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=INK;ctx.stroke();
+ months.forEach((m,i)=>{const [x,y]=screen(m.x,m.y,0);ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=INK;ctx.stroke();
   ctx.fillStyle=INK;ctx.fillText(String(i+1).padStart(2,'0'),x+8,y-7);});
- const [sx,sy]=screen(...START,0);ctx.beginPath();ctx.arc(sx,sy,6,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke();
+ const [sx,sy]=screen(...START,0);ctx.beginPath();ctx.arc(sx,sy,6,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=INK;ctx.stroke();
  ctx.restore();
 }
 function drawLanding(a,t){
