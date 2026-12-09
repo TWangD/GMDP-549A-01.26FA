@@ -284,7 +284,7 @@ function frame(now){
  sp+=(target-sp)*(reduce?1:Math.min(1,dt*7));if(Math.abs(target-sp)<1e-5)sp=target;
  if(capture||onScreen())draw(clock,sp);
  // plays itself: after 5 s without input, move on to the next month (and wrap round)
- if(!reduce&&clock-idleAt>5&&pinned()&&Math.abs(target-sp)<.002){idleAt=clock;scrollToMonth(target<INTRO?0:cur===11?0:cur+1);}
+ // auto-advance to the next month turned off: months change only when the viewer scrolls or clicks
  requestAnimationFrame(frame);
 }
 // Video export hook: open the page with #capture and call renderAt(seconds) for each frame.
