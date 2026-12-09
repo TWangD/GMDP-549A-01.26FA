@@ -187,10 +187,8 @@ function drawSpot(m,t,reveal){
  }
  ctx.restore();
 }
-function badge(x,y,n,r=24){
- ctx.beginPath();ctx.arc(x,y,r+3,0,7);ctx.fillStyle=INK;ctx.fill();
- ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=PAPER;ctx.fill();
- ctx.fillStyle=INK;ctx.font=`700 ${r*1.1}px ${HEAD}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n,x,y+1);
+function badge(x,y,n,r=24){ // number only, no circle
+ ctx.fillStyle=INK;ctx.font=`700 ${r*1.4}px ${HEAD}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n,x,y+1);
  ctx.textAlign='left';ctx.textBaseline='alphabetic';
 }
 function tag(text,x,y,inv){
@@ -205,15 +203,15 @@ function drawOverlay(t,cur,grow){
  const m=months[cur],ease=1-Math.pow(1-grow,3);
  const runs=polyScreen(m.route);
  ctx.lineCap='round';ctx.lineJoin='round';
- ctx.strokeStyle=INK;ctx.lineWidth=10;strokeRuns(runs,ease);
- ctx.strokeStyle=PAPER;ctx.lineWidth=5;ctx.setLineDash([16,12]);ctx.lineDashOffset=reduce?0:-t*36;strokeRuns(runs,ease);ctx.setLineDash([]);
+ ctx.strokeStyle=INK;ctx.lineWidth=5;strokeRuns(runs,ease);
+ ctx.strokeStyle=PAPER;ctx.lineWidth=2.5;ctx.setLineDash([12,9]);ctx.lineDashOffset=reduce?0:-t*36;strokeRuns(runs,ease);ctx.setLineDash([]);
  drawSpot(m,t,Math.max(0,(grow-.6)/.4));
  // start point
  const [sx,sy]=screen(...START,0);
  ctx.beginPath();ctx.arc(sx,sy,10,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.stroke();
  // raised pin with the month number
  const [bx,by]=screen(m.x,m.y,0),[,ty]=screen(m.x,m.y,150),py=by+(ty-by)*ease;
- ctx.strokeStyle=PAPER;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx,py);ctx.stroke();
+ if(py+22<by){ctx.strokeStyle=PAPER;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx,py+22);ctx.stroke();}
  badge(bx,py,String(cur+1).padStart(2,'0'));
  if(hover>=0&&hover!==cur){const h=months[hover],[hx,hy]=dots[hover],txt=`${String(hover+1).padStart(2,'0')} ${h.name.toUpperCase()} · ${h.area.toUpperCase()}`;
   ctx.font=`600 15px ${BODY}`;const w=ctx.measureText(txt).width+14;tag(txt,Math.min(W-M-w,Math.max(M,hx-w/2)),hy-22,true);}
@@ -363,7 +361,7 @@ function draw(t,p){
  if(!reduce){const ph=((t%9)/9)*2.4-.7,g=ctx.createLinearGradient(W*ph-500,0,W*ph+200,H*.55);
   g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');
   ctx.save();ctx.globalCompositeOperation='overlay';ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();}
- if(!reduce)drawGlints(t);
+ // glints (sparkle stars) removed at Tian's request
  ctx.save();ctx.globalCompositeOperation='soft-light';const gx=reduce?0:Math.floor(rnd()*256),gy=reduce?0:Math.floor(rnd()*256);
  ctx.translate(-gx,-gy);ctx.fillStyle=grain;ctx.fillRect(gx,gy,W,H);ctx.restore();
 }
