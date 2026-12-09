@@ -259,8 +259,8 @@ function drawProgress(cur,frac){
 // ---------- scroll-driven loop ----------
 // Scroll position drives the poster: the first stretch assembles the lake, then each month gets an equal stretch.
 const INTRO=.07,LOOP=43.2;
-// Default view when the page opens (Tian's chosen setting): rotation 0°, tilt 12°, height 1.1×, spread 0% (together), zoom 200%
-const DEF={yaw:0,tilt:12,relief:1.1,spread:0,zoom:2};
+// Default view when the page opens (Tian's chosen setting): rotation 1°, tilt 12°, height 1.1×, spread 0% (together), zoom 250%
+const DEF={yaw:1,tilt:12,relief:1.1,spread:0,zoom:2.5};
 let cur=0,shown=0,changedAt=-9,dir=1,idleAt=0,clock=0,last=null,sp=0,target=0,dragYaw=DEF.yaw,S2=1,kickS=0,kickLt=null;
 const capture=location.hash==='#capture';
 function announce(){const m=months[cur];live.textContent=`${m.name}: ${m.area}. ${m.detail}. ${m.season}.`;}
@@ -443,13 +443,13 @@ function syncPanel(){if(!panel)return;const set=(k,v,txt)=>{const i=knob(k);if(!
 if(panel)panel.addEventListener('input',e=>{const v=+e.target.value;switch(e.target.name){
  case 'yaw':dragYaw=v;break;case 'tilt':dragTilt=v-BASE_TILT;break;case 'relief':setRelief(v);break;case 'spread':apartTarget=v;break;case 'zoom':Z=v;break;}syncPanel();});
 canvas.addEventListener('dblclick',resetView);
-canvas.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();Z=Math.max(.6,Math.min(2.2,Z*Math.exp(-e.deltaY*.002)));syncPanel();},{passive:false});
+canvas.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();Z=Math.max(.6,Math.min(3,Z*Math.exp(-e.deltaY*.002)));syncPanel();},{passive:false});
 const ctl=document.getElementById('controls');
 if(ctl)ctl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(a==='apart'||a==='together'){apartTarget=a==='apart'?1:0;ctl.querySelectorAll('[data-a=apart],[data-a=together]').forEach(x=>x.setAttribute('aria-pressed',x===b));}
- else if(a==='in')Z=Math.min(2.2,Z*1.15);else if(a==='out')Z=Math.max(.6,Z/1.15);else if(a==='reset')resetView();
+ else if(a==='in')Z=Math.min(3,Z*1.15);else if(a==='out')Z=Math.max(.6,Z/1.15);else if(a==='reset')resetView();
  else if(a==='adjust'){const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',open);panel.hidden=!open;}syncPanel();});
-addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')Z=Math.min(2.2,Z*1.15);else if(e.key==='-')Z=Math.max(.6,Z/1.15);else if(e.key==='0')resetView();else if(!pinned())return;else if(e.key==='ArrowRight'){if(cur===11&&target>=INTRO){jumpToMonth(0);e.preventDefault();return;}scrollToMonth(target<INTRO?0:cur+1);e.preventDefault();}else if(e.key==='ArrowLeft'){if(cur===0&&target>=INTRO){jumpToMonth(11);e.preventDefault();return;}scrollToMonth(cur-1);e.preventDefault();}});
+addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')Z=Math.min(3,Z*1.15);else if(e.key==='-')Z=Math.max(.6,Z/1.15);else if(e.key==='0')resetView();else if(!pinned())return;else if(e.key==='ArrowRight'){if(cur===11&&target>=INTRO){jumpToMonth(0);e.preventDefault();return;}scrollToMonth(target<INTRO?0:cur+1);e.preventDefault();}else if(e.key==='ArrowLeft'){if(cur===0&&target>=INTRO){jumpToMonth(11);e.preventDefault();return;}scrollToMonth(cur-1);e.preventDefault();}});
 addEventListener('scroll',readScroll,{passive:true});
 for(const ev of ['wheel','touchstart','pointerdown','keydown'])addEventListener(ev,()=>{idleAt=clock;},{passive:true});
 addEventListener('resize',resize);
