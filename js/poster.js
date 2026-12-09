@@ -223,7 +223,7 @@ let titleSize,subSize;
 function drawHeader(t){
  // no band: the header sits straight on the aluminum, marked only by a fine tick ruler
  ctx.fillStyle='rgba(0,0,0,.45)';for(let x=M,i=0;x<=W-M;x+=16,i++)ctx.fillRect(x,HB,1.5,i%10===0?16:i%5===0?10:5);
- ctx.fillStyle=INK;ctx.font=`500 150px ${HEAD}`;ctx.fillText('CASTAIC LAKE',M-4,158);
+ ctx.fillStyle=INK;ctx.font=`500 112px ${HEAD}`;ctx.fillText('CASTAIC LAKE',M-3,158);
  // black rule that sweeps in under the title and stays
  const bw=(ctx.measureText('CASTAIC LAKE').width+8)*(reduce?1:Math.min(1,t/1.2));
  ctx.fillRect(M,174,bw,2.5); // thin straight underline
