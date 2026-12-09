@@ -299,10 +299,12 @@ window.renderAt=t=>{clock=t;draw(t,(t%LOOP)/LOOP);};
 // 40-ish second film: all routes, Jan..Dec, then wrap back to all routes
 window.renderFilm=(t,body=40.5)=>{clock=t;const p=t<body?Math.min(.9999,t/body):0;draw(t,p);};
 const FLOAT={west:0,east:2.1,basin:4.2};
-let seasonAt=-9,rip={x:960,y:640,tx:960,ty:640};
+let seasonAt=-9,rip={x:960,y:640,tx:960,ty:640},swingOff={x:0,y:0},swingRest=null;
 function drawRipple(t,dt){
  // concentric ripples pressed into the aluminum; the centre drifts slowly toward the pointer
  const f=reduce?1:Math.min(1,dt*.5);rip.x+=(rip.tx-rip.x)*f;rip.y+=(rip.ty-rip.y)*f;
+ // ride the lake's swing: offset the centre by how far the lake has moved from its resting position
+ const rx0=rip.x,ry0=rip.y;rip.x+=swingOff.x;rip.y+=swingOff.y;
  ctx.save();
  // very tight, fine grooves (like turned metal): one dark hairline and one light hairline per ring
  const gap=9,ph=reduce?0:(t*5)%gap;ctx.lineWidth=1;
@@ -313,6 +315,7 @@ function drawRipple(t,dt){
  const fl=ctx.createRadialGradient(rip.x,rip.y,0,rip.x,rip.y,1500);
  fl.addColorStop(0,'rgba(255,255,255,.45)');fl.addColorStop(1,'rgba(255,255,255,0)');ctx.strokeStyle=fl;ctx.stroke(light);
  ctx.restore();
+ rip.x=rx0;rip.y=ry0;
 }
 addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();rip.tx=(e.clientX-r.left)/S2;rip.ty=(e.clientY-r.top)/S2;},{passive:true});
 function drawSeasonWipe(t){
@@ -378,6 +381,10 @@ function draw(t,p){
  const sway={};
  if(!reduce)for(const id in FLOAT){const ph=FLOAT[id]*Math.min(1,apart); // together: one shared phase, so the pieces move as a single object
  sway[id]=5*Math.sin(t*2*Math.PI/6+ph);parts[id].dx+=sway[id];parts[id].dz+=4*Math.sin(t*2*Math.PI/7.5+ph*.6)+10*Math.abs(kick);}
+ // lake swing for the ripple: compare the lake centre on screen with a slowly-following rest point
+ {const c=screen(890,900,0),sdt=Math.max(0,Math.min(.1,t-(draw.st??t)));draw.st=t;
+  if(!swingRest)swingRest={x:c[0],y:c[1]};const k=capture?.02:Math.min(1,sdt*.35);swingRest.x+=(c[0]-swingRest.x)*k;swingRest.y+=(c[1]-swingRest.y)*k;
+  swingOff.x=reduce?0:(c[0]-swingRest.x)*1.6;swingOff.y=reduce?0:(c[1]-swingRest.y)*1.6;}
  ctx.fillStyle=metal;ctx.fillRect(0,0,W,H);
  drawGhosts(t);
  drawRipple(t,t-(draw.lt??t));draw.lt=t;
