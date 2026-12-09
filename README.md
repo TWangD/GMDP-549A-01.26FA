@@ -5,7 +5,7 @@ Archive of GMDP-549A-01.26FA Work
 
 An interactive motion poster of Castaic Lake, California, by Tian (GMDP-549A-01.26FA).
 
-Live site: https://twangd.github.io/castaic-lake-poster/
+Live site: https://twangd.github.io/GMDP-549A-01.26FA/
 
 ### Files
 - `index.html` — the page, including all styles (the `<style>` block at the top)
