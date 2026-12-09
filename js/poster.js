@@ -383,13 +383,13 @@ function draw(t,p){
  const grow=st.ie<1?0:reduce?1:Math.min(1,Math.max(0,(t-changedAt-.25)/1.3));
  if(L>0)drawAllRoutes(t,L);
  ctx.save();ctx.globalAlpha=1-L;drawOverlay(t,cur,grow);ctx.restore();
- if(st.ie<1)drawScrollCue(t,1-st.ie);
+ // big chevron scroll cue removed: the landing copy carries a small bobbing arrow instead
  drawSeasonWipe(t);
  drawLegend();
  // ticker with a wipe between months
  const w=reduce?1:Math.min(1,(t-changedAt)/.6),we=1-Math.pow(1-w,3),wx=TX+(TR-TX)*we;
  // number rolls, words wipe in behind a black bar
- if(L>0)drawLanding(L);
+ if(L>0)drawLanding(L,t);
  ctx.save();ctx.globalAlpha=1-L;ctx.beginPath();ctx.rect(0,TOP,TX-14,TH+6);ctx.clip();
  if(w<1){drawNumber(shown,-dir*160*we);drawNumber(cur,dir*160*(1-we));}else drawNumber(cur,0);ctx.restore();
  ctx.save();ctx.globalAlpha=1-L;ctx.beginPath();ctx.rect(TX,TOP,wx-TX,TH);ctx.clip();drawTicker(cur);ctx.restore();
@@ -415,12 +415,15 @@ function drawAllRoutes(t,a){
  const [sx,sy]=screen(...START,0);ctx.beginPath();ctx.arc(sx,sy,6,0,7);ctx.fillStyle=PAPER;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke();
  ctx.restore();
 }
-function drawLanding(a){
+function drawLanding(a,t){
  ctx.save();ctx.globalAlpha=a;ctx.fillStyle=INK;
  ctx.font=`600 148px ${HEAD}`;ctx.fillText('12',M-6,TOP+124);
  ctx.font=`600 ${fitSize('ALL ROUTES',HEAD,TR-TX,70)}px ${HEAD}`;ctx.fillText('ALL ROUTES',TX,TOP+58);
  ctx.font=`600 21px ${BODY}`;ctx.fillText('A year of fishing · one launch point',TX,TOP+94);
- ctx.font=`400 21px ${BODY}`;ctx.fillText('Scroll to follow the routes month by month',TX,TOP+124);
+ ctx.font=`400 21px ${BODY}`;const cue='Scroll to follow the routes month by month';ctx.fillText(cue,TX,TOP+124);
+ // small hairline arrow after the line, bobbing gently
+ const ax=TX+ctx.measureText(cue).width+18,ay=TOP+106+(reduce?0:3*Math.sin(t*2.4));
+ ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax,ay+16);ctx.moveTo(ax-5,ay+11);ctx.lineTo(ax,ay+16);ctx.lineTo(ax+5,ay+11);ctx.stroke();
  ctx.restore();
 }
 function drawScrollCue(t,a){
