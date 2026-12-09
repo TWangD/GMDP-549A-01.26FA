@@ -239,8 +239,6 @@ function drawLegend(){
  ctx.fillStyle=gr;ctx.fillRect(gx,y+12,gw,3); // slim key: a 3px gradient line, no box
  ctx.fillStyle='rgba(0,0,0,.6)';ctx.font=`400 11px ${BODY}`;ctx.textAlign='center';
  for(const d of [0,30,75,150,250,290]){const x=gx+gw*d/290;ctx.fillRect(x-.5,y+15,1,4);ctx.fillText(d,x,y+31);}ctx.textAlign='left';
- ctx.fillStyle='rgba(0,0,0,.6)';ctx.font=`400 15px ${BODY}`;ctx.textAlign='right';
- ctx.fillText('Lakebed estimated from 29 chart readings (iBoating, Oct 2026). Relief exaggerated.',W-M,H-44);ctx.textAlign='left';
 }
 function wrap(text,x,y,maxW,lh){const words=text.split(' ');let line='';for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>maxW&&line){ctx.fillText(line,x,y);y+=lh;line=w;}else line=test;}ctx.fillText(line,x,y);}
 const TX=M+190,TH=140;let TOP=930,TR=1130;
