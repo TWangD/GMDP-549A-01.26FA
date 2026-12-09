@@ -263,8 +263,8 @@ function drawProgress(cur,frac){
 // ---------- scroll-driven loop ----------
 // Scroll position drives the poster: the first stretch assembles the lake, then each month gets an equal stretch.
 const INTRO=.07,LOOP=43.2;
-// Default view when the page opens (Tian's chosen setting): rotation 0°, tilt 12°, height 1.1×, spread 105%, zoom 145%
-const DEF={yaw:0,tilt:12,relief:1.1,spread:1.05,zoom:1.45};
+// Default view when the page opens (Tian's chosen setting): rotation 0°, tilt 12°, height 1.1×, spread 0% (together), zoom 200%
+const DEF={yaw:0,tilt:12,relief:1.1,spread:0,zoom:2};
 let cur=0,shown=0,changedAt=-9,dir=1,idleAt=0,clock=0,last=null,sp=0,target=0,dragYaw=DEF.yaw,S2=1,kickS=0,kickLt=null;
 const capture=location.hash==='#capture';
 function announce(){const m=months[cur];live.textContent=`${m.name}: ${m.area}. ${m.detail}. ${m.season}.`;}
@@ -463,7 +463,7 @@ window.CastaicPoster={scrollToMonth,months,chrome:()=>chromeURL};
  const fonts=Promise.all([`500 100px "Big Shoulders Display"`,`600 100px "Big Shoulders Display"`,`400 20px "Inter Tight"`,`600 20px "Inter Tight"`].map(f=>document.fonts.load(f))).catch(()=>{});
  [data,bands]=await Promise.all([j('assets/perspective-terrain.json'),j('assets/depth-bands.json').then(d=>d.bands)]);
  await Promise.race([fonts,new Promise(r=>setTimeout(r,2500))]);
- prepTerrain();S=0;resize();resetView();sp=target;announce(); // resetView: open on the default view
+ prepTerrain();S=0;resize();resetView();apart=apartTarget;sp=target;announce(); // resetView: open on the default view
  if(capture){document.body.classList.add('capture');document.getElementById('controls').hidden=true;document.getElementById('track').style.height='auto';window.posterReady=true;}else requestAnimationFrame(frame);
 })();
 }
