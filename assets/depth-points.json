@@ -1,0 +1,333 @@
+{
+  "title": "Castaic Lake — selected chart depths",
+  "units": "feet",
+  "accessed": "2026-10-15",
+  "source": "iBoating / Bist LLC",
+  "sourceUrl": "https://www.gpsnauticalcharts.com/main/nautical-chart/us_cc_ca_castaic_lake_ca-castaic-lake-nautical-chart.html",
+  "viewerUrl": "https://fishing-app.gpsnauticalcharts.com/i-boating-fishing-web-app/fishing-marine-charts-navigation.html?title=Castaic+Lake+boating+app#13/34.5400/-118.5950",
+  "sourceDepthOffsetFt": 0,
+  "referenceWaterLevel": "Not specified in the public viewer",
+  "surveyDate": "Not specified in the public viewer",
+  "method": "Selected chart labels manually transcribed. Positions approximately aligned to the supplied outline with matched shoreline landmarks. No interpolation or inferred contours.",
+  "points": [
+    {
+      "id": "w01",
+      "x": 138.1,
+      "y": 124.6,
+      "depthFt": 112,
+      "area": "Western arm · upper channel",
+      "sourceXY": [
+        236,
+        83
+      ]
+    },
+    {
+      "id": "w02",
+      "x": 184.3,
+      "y": 222,
+      "depthFt": 152,
+      "area": "Western arm · upper channel",
+      "sourceXY": [
+        256,
+        123
+      ]
+    },
+    {
+      "id": "w03",
+      "x": 226.8,
+      "y": 397.3,
+      "depthFt": 176,
+      "area": "Western arm · channel",
+      "sourceXY": [
+        275,
+        193
+      ]
+    },
+    {
+      "id": "w04",
+      "x": 285.9,
+      "y": 561.1,
+      "depthFt": 196,
+      "area": "Western arm · channel",
+      "sourceXY": [
+        299,
+        266
+      ]
+    },
+    {
+      "id": "w05",
+      "x": 376.8,
+      "y": 341.4,
+      "depthFt": 8,
+      "area": "Western arm · narrow cove",
+      "sourceXY": [
+        370,
+        138
+      ]
+    },
+    {
+      "id": "w07",
+      "x": 382.5,
+      "y": 780.6,
+      "depthFt": 210,
+      "area": "Western arm · middle channel",
+      "sourceXY": [
+        342,
+        370
+      ]
+    },
+    {
+      "id": "w09",
+      "x": 610,
+      "y": 768.2,
+      "depthFt": 20,
+      "area": "Western arm · lower cove",
+      "sourceXY": [
+        471.5,
+        359.5
+      ]
+    },
+    {
+      "id": "w10",
+      "x": 438.4,
+      "y": 879.1,
+      "depthFt": 252,
+      "area": "Western arm · lower channel",
+      "sourceXY": [
+        368,
+        416
+      ]
+    },
+    {
+      "id": "w11",
+      "x": 546.5,
+      "y": 935.7,
+      "depthFt": 288,
+      "area": "Western arm · deep channel",
+      "sourceXY": [
+        424.5,
+        440
+      ]
+    },
+    {
+      "id": "w12",
+      "x": 581.2,
+      "y": 1077.6,
+      "depthFt": 282,
+      "area": "Western arm · deep channel",
+      "sourceXY": [
+        437.5,
+        506.5
+      ]
+    },
+    {
+      "id": "w13",
+      "x": 697.2,
+      "y": 1040.3,
+      "depthFt": 70,
+      "area": "Western arm · eastern slope",
+      "sourceXY": [
+        502,
+        484.5
+      ]
+    },
+    {
+      "id": "w14",
+      "x": 644.9,
+      "y": 1166.8,
+      "depthFt": 264,
+      "area": "Main basin · western channel",
+      "sourceXY": [
+        472,
+        547
+      ]
+    },
+    {
+      "id": "m02",
+      "x": 835.8,
+      "y": 1080.4,
+      "depthFt": 106,
+      "area": "Main basin · central cove",
+      "sourceXY": [
+        573,
+        501
+      ]
+    },
+    {
+      "id": "m03",
+      "x": 929.8,
+      "y": 1107.7,
+      "depthFt": 292,
+      "area": "Main basin · eastern channel",
+      "sourceXY": [
+        618.5,
+        515
+      ]
+    },
+    {
+      "id": "m04",
+      "x": 786.1,
+      "y": 1249.1,
+      "depthFt": 290,
+      "area": "Main basin · channel junction",
+      "sourceXY": [
+        554.5,
+        582
+      ]
+    },
+    {
+      "id": "m06",
+      "x": 897.2,
+      "y": 1261.4,
+      "depthFt": 166,
+      "area": "Main basin · eastern slope",
+      "sourceXY": [
+        611,
+        587.5
+      ]
+    },
+    {
+      "id": "m08",
+      "x": 1244.9,
+      "y": 1198.2,
+      "depthFt": 48,
+      "area": "Main basin · southeastern cove",
+      "sourceXY": [
+        756,
+        565
+      ]
+    },
+    {
+      "id": "e03",
+      "x": 1372,
+      "y": 368.3,
+      "depthFt": 84,
+      "area": "Eastern arm · upper channel",
+      "sourceXY": [
+        825,
+        183
+      ]
+    },
+    {
+      "id": "e05",
+      "x": 1276.5,
+      "y": 573.8,
+      "depthFt": 128,
+      "area": "Eastern arm · middle channel",
+      "sourceXY": [
+        771,
+        278
+      ]
+    },
+    {
+      "id": "e06",
+      "x": 1156.9,
+      "y": 666.2,
+      "depthFt": 28,
+      "area": "Eastern arm · inner cove",
+      "sourceXY": [
+        715,
+        322
+      ]
+    },
+    {
+      "id": "e07",
+      "x": 1049.7,
+      "y": 738.4,
+      "depthFt": 124,
+      "area": "Eastern arm · inner cove",
+      "sourceXY": [
+        670,
+        354
+      ]
+    },
+    {
+      "id": "e08",
+      "x": 1122.6,
+      "y": 761.9,
+      "depthFt": 176,
+      "area": "Eastern arm · middle channel",
+      "sourceXY": [
+        701,
+        365
+      ]
+    },
+    {
+      "id": "e09",
+      "x": 1165,
+      "y": 876.2,
+      "depthFt": 208,
+      "area": "Eastern arm · lower channel",
+      "sourceXY": [
+        720,
+        416
+      ]
+    },
+    {
+      "id": "e10",
+      "x": 1103.7,
+      "y": 965.4,
+      "depthFt": 254,
+      "area": "Eastern arm · deep channel",
+      "sourceXY": [
+        693.5,
+        454.5
+      ]
+    },
+    {
+      "id": "e11",
+      "x": 969.3,
+      "y": 962.1,
+      "depthFt": 54,
+      "area": "Eastern arm · western cove",
+      "sourceXY": [
+        634.5,
+        449
+      ]
+    },
+    {
+      "id": "e12",
+      "x": 954.1,
+      "y": 1034.8,
+      "depthFt": 180,
+      "area": "Eastern arm · lower slope",
+      "sourceXY": [
+        628,
+        481.5
+      ]
+    },
+    {
+      "id": "e13",
+      "x": 1321.1,
+      "y": 894.4,
+      "depthFt": 60,
+      "area": "Eastern arm · eastern cove",
+      "sourceXY": [
+        790,
+        425.5
+      ]
+    },
+    {
+      "id": "e14",
+      "x": 1448.1,
+      "y": 834.6,
+      "depthFt": 86,
+      "area": "Eastern arm · eastern cove",
+      "sourceXY": [
+        850.5,
+        397.5
+      ]
+    },
+    {
+      "id": "e16",
+      "x": 1123.6,
+      "y": 1030.6,
+      "depthFt": 146,
+      "area": "Eastern arm · eastern slope",
+      "sourceXY": [
+        702.5,
+        484.5
+      ]
+    }
+  ]
+}

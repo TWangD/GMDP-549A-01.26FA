@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castaic Lake · A Lake in Pieces</title>
+<meta name="claude:search" content="An interactive motion poster of Castaic Lake in California: a technical wireframe model of the lake in three pieces on brushed aluminum. Scrolling steps through the months as white boat routes draw to each fishing spot, with soft season transitions; the model can be rotated, tilted, stretched and zoomed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: loud, graphic, printed; a gig poster for a lake, alive on screen.
+IDEA: screen-printed black ink laid over bright brushed chrome.
+PICTURE: the lake in three pieces turning, white routes flowing over black water.
+COLOUR and TYPE: chrome, ink black, paper white only. Big Shoulders Display headlines, Inter Tight small text.
+LAYOUT: one full-window aluminum sheet, pinned while scrolling steps through the months.
+*/
+:root{--chrome:linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb);--ink:#000;--paper:#fff;
+ --head:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Inter Tight","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#eceef0;color:#000}
+body{font:16px/1.5 var(--body);overflow-x:clip}
+h1,h2,h3,p{margin:0}
+.chrome{background:var(--chrome);background-size:cover;color:#000}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* pinned poster */
+#track{height:1400vh;display:flex;justify-content:center;align-items:flex-start}
+#sheet{position:sticky;top:0}
+#poster{display:block;width:100%;height:100%;cursor:pointer}
+#controls{position:absolute;top:2.2%;right:3.3%;display:flex;gap:6px}
+#controls button{font:600 13px/1 var(--body);color:#000;background:rgba(255,255,255,.35);border:1px solid rgba(0,0,0,.35);padding:8px 12px;min-height:32px;cursor:pointer}
+#controls button[aria-pressed=true]{background:#000;color:#fff;border-color:#000}
+#controls button:hover{border-color:#000}#controls button:focus-visible{outline:2px solid #000;outline-offset:2px}
+#controls .sep{width:10px}
+#controls [aria-expanded=true]{background:#000;color:#fff}
+#panel{position:absolute;top:calc(2.2% + 46px);right:3.3%;width:300px;padding:14px 16px 10px;background:rgba(255,255,255,.72);backdrop-filter:blur(10px);border:1px solid rgba(0,0,0,.15);display:grid;gap:8px;font:600 12px/1 var(--body);color:#000}
+#panel[hidden]{display:none}
+#panel label{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:10px}
+#panel input{width:100%;accent-color:#000;height:24px}
+#panel output{text-align:right;color:#555;font-variant-numeric:tabular-nums}
+
+@media (max-width:700px){#controls button{padding:5px 8px;font-size:11px;min-height:26px}}
+body.capture>*:not(#track):not(script){display:none}body.capture #track{height:auto}
+</style>
+</head>
+<body>
+
+
+<div id="track"><div id="sheet"><canvas id="poster" role="img" aria-label="Animated poster: Castaic Lake in three pieces. White boat routes flow to each month's fishing spot as you scroll."></canvas>
+<div id="controls" role="toolbar" aria-label="View"><button data-a="apart" title="Pull the three sections apart" aria-pressed="true">Separated</button><button data-a="together" aria-pressed="false">Together</button><span class="sep"></span><button data-a="out" aria-label="Zoom out">−</button><button data-a="in" title="Zoom in (or ctrl + scroll)" aria-label="Zoom in">+</button><button data-a="reset" title="Reset view (or double-click the lake)" aria-label="Reset view">↺</button><span class="sep"></span><button data-a="adjust" aria-expanded="false" aria-controls="panel">Adjust</button></div>
+<form id="panel" hidden onsubmit="return false" aria-label="Adjust the lake model">
+ <label>Rotation<input type="range" name="yaw" min="-180" max="180" step="1" value="0"><output>0°</output></label>
+ <label>Tilt<input type="range" name="tilt" min="12" max="85" step="1" value="36"><output>36°</output></label>
+ <label>Height<input type="range" name="relief" min="0.3" max="2.5" step="0.1" value="1"><output>1.0×</output></label>
+ <label>Spread<input type="range" name="spread" min="0" max="1.6" step="0.05" value="1"><output>100%</output></label>
+ <label>Zoom<input type="range" name="zoom" min="0.6" max="2.2" step="0.05" value="1"><output>100%</output></label>
+</form></div></div>
+
+
+
+
+
+<p class="sr" id="live" aria-live="polite"></p>
+<script src="js/map-data.js"></script>
+<script src="js/graphics.js"></script>
+<script src="js/lake-pieces.js"></script>
+<script src="js/poster.js"></script>
+</body>
+</html>
