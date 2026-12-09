@@ -297,7 +297,7 @@ function frame(now){
 // Video export hook: open the page with #capture and call renderAt(seconds) for each frame.
 window.renderAt=t=>{clock=t;draw(t,(t%LOOP)/LOOP);};
 // 40-ish second film: all routes, Jan..Dec, then wrap back to all routes
-window.renderFilm=(t,body=40.5)=>{clock=t;const p=t<body?Math.min(.9999,t/body):0;draw(t,p);};
+window.renderFilm=(t,body=40.5)=>{clock=t;const hold=3,u=Math.max(0,t-hold)/(body-hold),p=t<body?Math.min(.9999,u):0; /* hold on all routes for 3 s first */draw(t,p);};
 const FLOAT={west:0,east:2.1,basin:4.2};
 let seasonAt=-9,rip={x:960,y:640,tx:960,ty:640},swingOff={x:0,y:0},swingRest=null;
 function drawRipple(t,dt){
@@ -389,7 +389,8 @@ function draw(t,p){
  drawGhosts(t);
  drawRipple(t,t-(draw.lt??t));draw.lt=t;
  drawHeader(t);
- const L=1-st.ie; // landing weight: 1 at the top of the page (all routes), 0 once January starts
+ // landing weight: holds at 1 through most of the ALL stop, then a quick crossfade into January (no muddled overlap)
+ const lq=Math.min(1,Math.max(0,(st.ie-.7)/.25)),L=st.ie<1?1-lq*lq*(3-2*lq):0;
  ctx.save();ctx.globalAlpha=Math.max(.3+.7*ie,L>0?1:0);drawTerrain();drawOutlines();drawShore();ctx.restore();
  drawStrings(sway,ie);
  const grow=st.ie<1?0:reduce?1:Math.min(1,Math.max(0,(t-changedAt-.25)/1.3));
