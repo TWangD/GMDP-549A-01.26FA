@@ -265,8 +265,8 @@ function drawProgress(cur,frac){
 // ---------- scroll-driven loop ----------
 // Scroll position drives the poster: the first stretch assembles the lake, then each month gets an equal stretch.
 const INTRO=.07,LOOP=43.2;
-// Default view when the page opens (Tian's chosen setting): rotation -11°, tilt 12°, height 1.2×, spread 100%, zoom 180%
-const DEF={yaw:-11,tilt:12,relief:1.2,spread:1,zoom:1.8};
+// Default view when the page opens (Tian's chosen setting): rotation 0°, tilt 12°, height 1.1×, spread 105%, zoom 145%
+const DEF={yaw:0,tilt:12,relief:1.1,spread:1.05,zoom:1.45};
 let cur=0,shown=0,changedAt=-9,dir=1,idleAt=0,clock=0,last=null,sp=0,target=0,dragYaw=DEF.yaw,S2=1,kickS=0,kickLt=null;
 const capture=location.hash==='#capture';
 function announce(){const m=months[cur];live.textContent=`${m.name}: ${m.area}. ${m.detail}. ${m.season}.`;}
@@ -333,6 +333,25 @@ function drawGlints(t){
   const r=(4+18*Math.sin(Math.PI*a))*(g.life/1.6);ctx.fillStyle=`rgba(255,255,255,${Math.sin(Math.PI*a)})`;
   ctx.beginPath();ctx.moveTo(g.x,g.y-r);ctx.quadraticCurveTo(g.x,g.y,g.x+r*.9,g.y);ctx.quadraticCurveTo(g.x,g.y,g.x,g.y+r);ctx.quadraticCurveTo(g.x,g.y,g.x-r*.9,g.y);ctx.quadraticCurveTo(g.x,g.y,g.x,g.y-r);ctx.fill();}
 }
+// very faint square grid on the aluminum
+function drawGrid(){
+ ctx.save();ctx.strokeStyle='rgba(0,0,0,.05)';ctx.lineWidth=1;ctx.beginPath();const g=48;
+ for(let x=(W%g)/2;x<=W;x+=g){ctx.moveTo(x,0);ctx.lineTo(x,H);}for(let y=(H%g)/2;y<=H;y+=g){ctx.moveTo(0,y);ctx.lineTo(W,y);}
+ ctx.stroke();ctx.restore();
+}
+// two hairline strings per piece, from above the sheet down to the highest ground in each half of the piece
+let anchors=null;
+function drawStrings(sway,ie){
+ if(!secs.length)return;
+ if(!anchors){anchors={};for(const s of secs){let lo=1e9,hi=-1e9;for(const p of s.v){lo=Math.min(lo,p.x);hi=Math.max(hi,p.x);}const mid=(lo+hi)/2;let a=null,b=null;
+  for(const p of s.v){if(p.x<mid){if(!a||p.h>a.h)a=p;}else if(!b||p.h>b.h)b=p;}anchors[s.id]=[a,b];}}
+ ctx.save();ctx.globalAlpha=.25+.6*ie;ctx.lineWidth=1;
+ for(const s of secs){const part=parts[s.id],sw=sway[s.id]||0;
+  for(const p of anchors[s.id]){const [tx,ty,tz]=P.transform(part,p.x,p.y,p.z);proj(tx,ty,tz,tmp,0);const bx=tmp[0],by=tmp[1];proj(tx-sw,ty,tz,tmp,0);const topX=tmp[0];
+   const g=ctx.createLinearGradient(0,0,0,Math.max(1,by));g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.3,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,.75)');
+   ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(topX,0);ctx.lineTo(bx,by);ctx.stroke();}}
+ ctx.restore();
+}
 function draw(t,p){
  const st=state(p),ie=1-Math.pow(1-st.ie,3);
  if(st.cur!==cur){dir=st.cur>cur?1:-1;if(months[st.cur].season!==months[cur].season&&!reduce)seasonAt=t;shown=cur;cur=st.cur;changedAt=t;announce();}
@@ -340,12 +359,17 @@ function draw(t,p){
  const q=Math.min(1,(t-changedAt)/1.6),raw=reduce?0:dir*Math.pow(Math.sin(Math.PI*q),2);
  const kdt=kickLt===null?0:Math.max(0,Math.min(.1,t-kickLt));kickLt=t;kickS+=(raw-kickS)*(capture?1:Math.min(1,kdt*4));const kick=kickS;
  // the lake keeps drifting; each month change swings it and pushes the pieces apart for a beat
- yaw=BASE_YAW+(reduce?0:6*Math.sin(t*2*Math.PI/26)+4*Math.sin(p*2*Math.PI)+4*kick)+dragYaw;tilt=Math.max(12,Math.min(85,BASE_TILT+dragTilt));
+ yaw=BASE_YAW+(reduce?0:2.5*Math.sin(t*2*Math.PI/26)+3*Math.sin(p*2*Math.PI)+4*kick)+dragYaw;tilt=Math.max(12,Math.min(85,BASE_TILT+dragTilt));
  apart+=(apartTarget-apart)*.08;
- setParts((2600-(2600-1200)*ie)*apart+(reduce?0:(100*Math.sin(t*2*Math.PI/9)+160*Math.abs(kick))*ie*apart));
- if(!reduce)for(const id in FLOAT){parts[id].dz+=34*Math.sin(t*1.1+FLOAT[id]);parts[id].dy+=10*Math.sin(t*.8+FLOAT[id]);}
+ setParts((2600-(2600-1200)*ie)*apart+(reduce?0:(30*Math.sin(t*2*Math.PI/9)+160*Math.abs(kick))*ie*apart));
+ // puppet on strings: each piece hangs from two strings, with a slow controlled bob and a small pendulum sway;
+ // a month change lifts the pieces slightly, as if the strings were pulled
+ const sway={};
+ if(!reduce)for(const id in FLOAT){const ph=FLOAT[id];sway[id]=12*Math.sin(t*2*Math.PI/5.2+ph);parts[id].dx+=sway[id];parts[id].dz+=9*Math.sin(t*2*Math.PI/6.5+ph*.6)+22*Math.abs(kick);}
  ctx.fillStyle=metal;ctx.fillRect(0,0,W,H);
+ drawGrid();
  drawRipple(t,t-(draw.lt??t));draw.lt=t;
+ drawStrings(sway,ie);
  drawHeader(t);
  ctx.save();ctx.globalAlpha=.3+.7*ie;drawTerrain();drawOutlines();drawShore();ctx.restore();
  const grow=st.ie<1?0:reduce?1:Math.min(1,Math.max(0,(t-changedAt-.25)/1.3));
