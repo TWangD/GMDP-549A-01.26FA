@@ -103,13 +103,13 @@ function screen(x,y,z=0){const part=parts[P.sectionAt(x,y)],[tx,ty,tz]=P.transfo
 function setParts(gap){for(const p of P.parts('sections','exploded',gap))parts[p.id]=p;}
 function fit(){
  // Fit the turning, exploded lake into its box for every yaw it will reach.
- S=1;CX=0;CY=0;Z=1;BCX=BCY=0;tilt=BASE_TILT;setParts(1300);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ const keepZ=Z;S=1;CX=0;CY=0;Z=1;BCX=BCY=0;tilt=BASE_TILT;setParts(1300);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
  for(const yw of [-8,-4,0,4,8].map(d=>BASE_YAW+d)){yaw=yw;
   for(const s of secs)for(let i=0;i<s.v.length;i+=3){const p=s.v[i],[tx,ty,tz]=P.transform(parts[s.id],p.x,p.y,p.z);proj(tx,ty,tz,tmp,0);
    x0=Math.min(x0,tmp[0]);x1=Math.max(x1,tmp[0]);y0=Math.min(y0,tmp[1]);y1=Math.max(y1,tmp[1]);}}
  const bx=[10,W-10],by=[HB+20,H-150];BCX=(bx[0]+bx[1])/2;BCY=(by[0]+by[1])/2;
  S=Math.min((bx[1]-bx[0])/(x1-x0),(by[1]-by[0])/(y1-y0))*1.12;
- CX=(bx[0]+bx[1])/2-(x0+x1)/2*S;CY=(by[0]+by[1])/2-(y0+y1)/2*S;
+ CX=(bx[0]+bx[1])/2-(x0+x1)/2*S;CY=(by[0]+by[1])/2-(y0+y1)/2*S;Z=keepZ;
 }
 function drawTerrain(){
  for(const s of secs){const part=parts[s.id],px=s.px;
@@ -265,7 +265,9 @@ function drawProgress(cur,frac){
 // ---------- scroll-driven loop ----------
 // Scroll position drives the poster: the first stretch assembles the lake, then each month gets an equal stretch.
 const INTRO=.07,LOOP=43.2;
-let cur=0,shown=0,changedAt=-9,dir=1,idleAt=0,clock=0,last=null,sp=0,target=0,dragYaw=0,S2=1;
+// Default view when the page opens (Tian's chosen setting): rotation -11°, tilt 12°, height 1.2×, spread 100%, zoom 180%
+const DEF={yaw:-11,tilt:12,relief:1.2,spread:1,zoom:1.8};
+let cur=0,shown=0,changedAt=-9,dir=1,idleAt=0,clock=0,last=null,sp=0,target=0,dragYaw=DEF.yaw,S2=1,kickS=0,kickLt=null;
 const capture=location.hash==='#capture';
 function announce(){const m=months[cur];live.textContent=`${m.name}: ${m.area}. ${m.detail}. ${m.season}.`;}
 const track=document.getElementById('track');
@@ -334,11 +336,13 @@ function drawGlints(t){
 function draw(t,p){
  const st=state(p),ie=1-Math.pow(1-st.ie,3);
  if(st.cur!==cur){dir=st.cur>cur?1:-1;if(months[st.cur].season!==months[cur].season&&!reduce)seasonAt=t;shown=cur;cur=st.cur;changedAt=t;announce();}
- const q=Math.min(1,(t-changedAt)/1.1),kick=reduce?0:Math.sin(Math.PI*q)*(1-q*.4);
+ // month-change swing: a soft bell (no sudden start or stop), smoothed so fast scrolling through several months never snaps
+ const q=Math.min(1,(t-changedAt)/1.6),raw=reduce?0:dir*Math.pow(Math.sin(Math.PI*q),2);
+ const kdt=kickLt===null?0:Math.max(0,Math.min(.1,t-kickLt));kickLt=t;kickS+=(raw-kickS)*(capture?1:Math.min(1,kdt*4));const kick=kickS;
  // the lake keeps drifting; each month change swings it and pushes the pieces apart for a beat
- yaw=BASE_YAW+(reduce?0:6*Math.sin(t*2*Math.PI/26)+4*Math.sin(p*2*Math.PI)+dir*7*kick)+dragYaw;tilt=Math.max(12,Math.min(85,BASE_TILT+dragTilt));
+ yaw=BASE_YAW+(reduce?0:6*Math.sin(t*2*Math.PI/26)+4*Math.sin(p*2*Math.PI)+4*kick)+dragYaw;tilt=Math.max(12,Math.min(85,BASE_TILT+dragTilt));
  apart+=(apartTarget-apart)*.08;
- setParts((2600-(2600-1200)*ie)*apart+(reduce?0:(100*Math.sin(t*2*Math.PI/9)+300*kick)*ie*apart));
+ setParts((2600-(2600-1200)*ie)*apart+(reduce?0:(100*Math.sin(t*2*Math.PI/9)+160*Math.abs(kick))*ie*apart));
  if(!reduce)for(const id in FLOAT){parts[id].dz+=34*Math.sin(t*1.1+FLOAT[id]);parts[id].dy+=10*Math.sin(t*.8+FLOAT[id]);}
  ctx.fillStyle=metal;ctx.fillRect(0,0,W,H);
  drawRipple(t,t-(draw.lt??t));draw.lt=t;
@@ -398,7 +402,7 @@ canvas.addEventListener('pointerleave',()=>{hover=-1;drag=null;});
 canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;const [x,y]=toSheet(e);moved=0;if(onLake(y)&&nearDot(x,y)<0){drag=[x,y];canvas.style.cursor='grabbing';canvas.setPointerCapture(e.pointerId);}});
 canvas.addEventListener('pointerup',()=>{drag=null;});
 canvas.addEventListener('click',e=>{if(moved>4){moved=0;return;}const [x,y]=toSheet(e),d=nearDot(x,y),b=barMonth(x,y);if(d>=0)scrollToMonth(d);else if(b>=0)scrollToMonth(b);});
-function resetView(){dragYaw=0;dragTilt=0;Z=1;setRelief(1);apartTarget=1;syncPanel();}
+function resetView(){dragYaw=DEF.yaw;dragTilt=DEF.tilt-BASE_TILT;Z=DEF.zoom;setRelief(DEF.relief);apartTarget=DEF.spread;syncPanel();}
 const panel=document.getElementById('panel');
 const knob=k=>panel&&panel.querySelector(`[name=${k}]`);
 function syncPanel(){if(!panel)return;const set=(k,v,txt)=>{const i=knob(k);if(!i)return;i.value=v;i.nextElementSibling.textContent=txt;};
@@ -424,7 +428,7 @@ window.CastaicPoster={scrollToMonth,months,chrome:()=>chromeURL};
  const fonts=Promise.all([`500 100px "Big Shoulders Display"`,`600 100px "Big Shoulders Display"`,`400 20px "Inter Tight"`,`600 20px "Inter Tight"`].map(f=>document.fonts.load(f))).catch(()=>{});
  [data,bands]=await Promise.all([j('assets/perspective-terrain.json'),j('assets/depth-bands.json').then(d=>d.bands)]);
  await Promise.race([fonts,new Promise(r=>setTimeout(r,2500))]);
- prepTerrain();S=0;resize();sp=target;announce();
+ prepTerrain();S=0;resize();resetView();sp=target;announce(); // resetView: open on the default view
  if(capture){document.body.classList.add('capture');document.getElementById('controls').hidden=true;document.getElementById('track').style.height='auto';window.posterReady=true;}else requestAnimationFrame(frame);
 })();
 }
