@@ -225,8 +225,9 @@ function drawHeader(t){
  ctx.fillStyle='rgba(0,0,0,.45)';for(let x=M,i=0;x<=W-M;x+=16,i++)ctx.fillRect(x,HB,1.5,i%10===0?16:i%5===0?10:5);
  ctx.fillStyle=INK;ctx.font=`500 112px ${HEAD}`;ctx.fillText('CASTAIC LAKE',M-3,158);
  // black rule that sweeps in under the title and stays
- const bw=(ctx.measureText('CASTAIC LAKE').width+8)*(reduce?1:Math.min(1,t/1.2));
- ctx.fillRect(M,174,bw,2.5); // thin straight underline
+ // thin underline matched to the ink of the title (no overshoot), sweeping in on load
+ const tm=ctx.measureText('CASTAIC LAKE'),ux0=M-3-tm.actualBoundingBoxLeft,ux1=M-3+tm.actualBoundingBoxRight;
+ ctx.fillRect(ux0,170,(ux1-ux0)*(reduce?1:Math.min(1,t/1.2)),2.5);
 }
 function drawLegend(){
  const y=H-118,x0=W-M-676;
@@ -297,6 +298,11 @@ function frame(now){
 // Video export hook: open the page with #capture and call renderAt(seconds) for each frame.
 window.renderAt=t=>{clock=t;draw(t,(t%LOOP)/LOOP);};
 // 40-ish second film: all routes, Jan..Dec, then wrap back to all routes
+// eased film: hold on ALL, then glide between months (hold, then a smooth move to the next month)
+window.renderFilmEased=(t,hold=2.2,move=1.1)=>{clock=t;const stops=[.02,...months.map((_,i)=>monthProg(i))],seg=hold+move;
+ const k=Math.min(stops.length-1,Math.floor(t/seg)),u=t-k*seg;let p=stops[k];
+ if(k<stops.length-1&&u>hold){const q=(u-hold)/move,e=q*q*q*(q*(q*6-15)+10);p=stops[k]+(stops[k+1]-stops[k])*e;}
+ draw(t,p);};
 window.renderFilm=(t,body=40.5)=>{clock=t;const hold=3,u=Math.max(0,t-hold)/(body-hold),p=t<body?Math.min(.9999,u):0; /* hold on all routes for 3 s first */draw(t,p);};
 const FLOAT={west:0,east:2.1,basin:4.2};
 let seasonAt=-9,rip={x:960,y:640,tx:960,ty:640},swingOff={x:0,y:0},swingRest=null;
