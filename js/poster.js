@@ -226,11 +226,7 @@ function drawHeader(t){
  ctx.fillStyle=INK;ctx.font=`500 150px ${HEAD}`;ctx.fillText('CASTAIC',M-4,158);
  // black rule that sweeps in under the title and stays
  const bw=440*(reduce?1:Math.min(1,t/1.2));
- // calm waterline under the title: a thin wave drifting slowly, with a fainter ripple just below
- const ph=reduce?0:t*.9;ctx.save();ctx.lineCap='round';
- for(const [dy,lw,al,amp,k] of [[174,2.5,1,2.6,0],[182,1,.35,1.6,1.7]]){ctx.strokeStyle=`rgba(0,0,0,${al})`;ctx.lineWidth=lw;ctx.beginPath();
-  for(let x=0;x<=bw;x+=4){const y=dy+amp*Math.sin(x/34+ph+k)+amp*.15*Math.sin(x/13-ph*1.3);x?ctx.lineTo(M+x,y):ctx.moveTo(M+x,y);}ctx.stroke();}
- ctx.restore();
+ ctx.fillRect(M,174,bw,2.5); // thin straight underline
 }
 function drawLegend(){
  const y=H-118,x0=W-M-676;
