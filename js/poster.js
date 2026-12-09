@@ -372,7 +372,8 @@ function draw(t,p){
  // puppet on strings: each piece hangs from two strings, with a slow controlled bob and a small pendulum sway;
  // a month change lifts the pieces slightly, as if the strings were pulled
  const sway={};
- if(!reduce)for(const id in FLOAT){const ph=FLOAT[id];sway[id]=5*Math.sin(t*2*Math.PI/6+ph);parts[id].dx+=sway[id];parts[id].dz+=4*Math.sin(t*2*Math.PI/7.5+ph*.6)+10*Math.abs(kick);}
+ if(!reduce)for(const id in FLOAT){const ph=FLOAT[id]*Math.min(1,apart); // together: one shared phase, so the pieces move as a single object
+ sway[id]=5*Math.sin(t*2*Math.PI/6+ph);parts[id].dx+=sway[id];parts[id].dz+=4*Math.sin(t*2*Math.PI/7.5+ph*.6)+10*Math.abs(kick);}
  ctx.fillStyle=metal;ctx.fillRect(0,0,W,H);
  drawGhosts(t);
  drawRipple(t,t-(draw.lt??t));draw.lt=t;
