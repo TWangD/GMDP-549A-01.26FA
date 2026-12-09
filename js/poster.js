@@ -338,21 +338,22 @@ const GHOSTS=[[.12,.38,.55,-.3],[.42,.2,.38,.5],[.8,.3,.5,.2],[.25,.78,.45,.9],[
 function drawGhosts(t){
  if(!data)return;
  if(!drawGhosts.p){const g=new Path2D();data.shore.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();drawGhosts.p=g;}
- ctx.save();ctx.strokeStyle='rgba(0,0,0,.06)';
+ ctx.save();ctx.strokeStyle='rgba(0,0,0,.035)';
  GHOSTS.forEach(([fx,fy,sc,r],i)=>{ctx.save();ctx.translate(fx*W,HB+fy*(H-HB));ctx.rotate(r+(reduce?0:.06*Math.sin(t*.04+i)));ctx.scale(sc,sc);ctx.translate(-890,-760);ctx.lineWidth=2/sc;ctx.stroke(drawGhosts.p);ctx.restore();});
  ctx.restore();
 }
-// two hairline strings per piece, from above the sheet down to the highest ground in each half of the piece
+// three hairline strings per piece, from above the sheet down to the highest ground in each third of the piece (drawn in front, tied off with a small knot)
 let anchors=null;
 function drawStrings(sway,ie){
  if(!secs.length)return;
- if(!anchors){anchors={};for(const s of secs){let lo=1e9,hi=-1e9;for(const p of s.v){lo=Math.min(lo,p.x);hi=Math.max(hi,p.x);}const mid=(lo+hi)/2;let a=null,b=null;
-  for(const p of s.v){if(p.x<mid){if(!a||p.h>a.h)a=p;}else if(!b||p.h>b.h)b=p;}anchors[s.id]=[a,b];}}
+ if(!anchors){anchors={};for(const s of secs){let lo=1e9,hi=-1e9;for(const p of s.v){lo=Math.min(lo,p.x);hi=Math.max(hi,p.x);}const best=[null,null,null];
+  for(const p of s.v){const k=Math.min(2,Math.floor((p.x-lo)/(hi-lo+1e-6)*3));if(!best[k]||p.h>best[k].h)best[k]=p;}anchors[s.id]=best.filter(Boolean);}}
  ctx.save();ctx.globalAlpha=.25+.6*ie;ctx.lineWidth=1;
  for(const s of secs){const part=parts[s.id],sw=sway[s.id]||0;
   for(const p of anchors[s.id]){const [tx,ty,tz]=P.transform(part,p.x,p.y,p.z);proj(tx,ty,tz,tmp,0);const bx=tmp[0],by=tmp[1];proj(tx-sw,ty,tz,tmp,0);const topX=tmp[0];
    const g=ctx.createLinearGradient(0,0,0,Math.max(1,by));g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.3,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,.75)');
-   ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(topX,0);ctx.lineTo(bx,by);ctx.stroke();}}
+   ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(topX,0);ctx.lineTo(bx,by);ctx.stroke();
+   ctx.fillStyle='rgba(0,0,0,.8)';ctx.beginPath();ctx.arc(bx,by,2,0,7);ctx.fill();}}
  ctx.restore();
 }
 function draw(t,p){
@@ -362,19 +363,19 @@ function draw(t,p){
  const q=Math.min(1,(t-changedAt)/1.6),raw=reduce?0:dir*Math.pow(Math.sin(Math.PI*q),2);
  const kdt=kickLt===null?0:Math.max(0,Math.min(.1,t-kickLt));kickLt=t;kickS+=(raw-kickS)*(capture?1:Math.min(1,kdt*4));const kick=kickS;
  // the lake keeps drifting; each month change swings it and pushes the pieces apart for a beat
- yaw=BASE_YAW+(reduce?0:2.5*Math.sin(t*2*Math.PI/26)+3*Math.sin(p*2*Math.PI)+4*kick)+dragYaw;tilt=Math.max(12,Math.min(85,BASE_TILT+dragTilt));
+ yaw=BASE_YAW+(reduce?0:2.5*Math.sin(t*2*Math.PI/26)+3*Math.sin(p*2*Math.PI)+2.5*kick)+dragYaw;tilt=Math.max(12,Math.min(85,BASE_TILT+dragTilt));
  apart+=(apartTarget-apart)*.08;
- setParts((2600-(2600-1200)*ie)*apart+(reduce?0:(30*Math.sin(t*2*Math.PI/9)+160*Math.abs(kick))*ie*apart));
+ setParts((2600-(2600-1200)*ie)*apart+(reduce?0:(15*Math.sin(t*2*Math.PI/9)+90*Math.abs(kick))*ie*apart));
  // puppet on strings: each piece hangs from two strings, with a slow controlled bob and a small pendulum sway;
  // a month change lifts the pieces slightly, as if the strings were pulled
  const sway={};
- if(!reduce)for(const id in FLOAT){const ph=FLOAT[id];sway[id]=12*Math.sin(t*2*Math.PI/5.2+ph);parts[id].dx+=sway[id];parts[id].dz+=9*Math.sin(t*2*Math.PI/6.5+ph*.6)+22*Math.abs(kick);}
+ if(!reduce)for(const id in FLOAT){const ph=FLOAT[id];sway[id]=5*Math.sin(t*2*Math.PI/6+ph);parts[id].dx+=sway[id];parts[id].dz+=4*Math.sin(t*2*Math.PI/7.5+ph*.6)+10*Math.abs(kick);}
  ctx.fillStyle=metal;ctx.fillRect(0,0,W,H);
  drawGhosts(t);
  drawRipple(t,t-(draw.lt??t));draw.lt=t;
- drawStrings(sway,ie);
  drawHeader(t);
  ctx.save();ctx.globalAlpha=.3+.7*ie;drawTerrain();drawOutlines();drawShore();ctx.restore();
+ drawStrings(sway,ie);
  const grow=st.ie<1?0:reduce?1:Math.min(1,Math.max(0,(t-changedAt-.25)/1.3));
  drawOverlay(t,cur,grow);
  if(st.ie<1)drawScrollCue(t,1-st.ie);
