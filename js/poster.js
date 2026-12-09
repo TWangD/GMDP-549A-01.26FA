@@ -247,12 +247,15 @@ function drawTicker(i){
  ctx.font=`400 21px ${BODY}`;ctx.fillText(m.detail,TX,TOP+124);
 }
 const PB={x0:760,x1:1856,y:150};
-function drawProgress(cur,frac){
- const gap=6,w=(PB.x1-PB.x0-gap*11)/12,y=PB.y;ctx.font=`600 14px ${BODY}`;ctx.textAlign='center';
- for(let i=0;i<12;i++){const x=PB.x0+i*(w+gap);
-  ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(x,y,w,4);
-  ctx.fillStyle=INK;if(i<cur)ctx.fillRect(x,y,w,4);if(i===cur)ctx.fillRect(x,y,w*Math.max(.08,frac),4);
-  ctx.fillStyle=i===cur?INK:'rgba(0,0,0,.45)';ctx.fillText(ORDER[i].slice(0,3).toUpperCase(),x+w/2,y-12);}
+// month bar with an ALL stop first: ALL fills while the landing (all routes) gives way to January
+function drawProgress(cur,frac,land){
+ const n=13,gap=6,w=(PB.x1-PB.x0-gap*(n-1))/n,y=PB.y;ctx.font=`600 14px ${BODY}`;ctx.textAlign='center';
+ for(let k=0;k<n;k++){const x=PB.x0+k*(w+gap),i=k-1,onAll=land>0;
+  ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(x,y,w,4);ctx.fillStyle=INK;
+  if(k===0){ctx.fillRect(x,y,w*(onAll?Math.max(.08,1-land):1),4);}
+  else if(!onAll){if(i<cur)ctx.fillRect(x,y,w,4);if(i===cur)ctx.fillRect(x,y,w*Math.max(.08,frac),4);}
+  const active=k===0?onAll:(!onAll&&i===cur);
+  ctx.fillStyle=active?INK:'rgba(0,0,0,.45)';ctx.fillText(k===0?'ALL':ORDER[i].slice(0,3).toUpperCase(),x+w/2,y-12);}
  ctx.textAlign='left';
 }
 
@@ -271,10 +274,12 @@ const onScreen=()=>{const r=track.getBoundingClientRect();return r.bottom>0&&r.t
 function readScroll(){target=Math.min(1,Math.max(0,(scrollY-trackTop())/trackLen()));}
 function monthProg(i){return INTRO+(i+.55)/12*(1-INTRO);}
 // loop: past December the poster wraps to January (and before January back to December), with the normal month transition
+function scrollToLanding(){scrollTo({top:trackTop(),behavior:reduce?'auto':'smooth'});}
+function jumpToLanding(){scrollTo({top:trackTop(),behavior:'instant'});readScroll();sp=target;}
 function jumpToMonth(i){scrollTo({top:trackTop()+monthProg(i)*trackLen(),behavior:'instant'});readScroll();sp=target;}
 let wrapAcc=0;
 addEventListener('wheel',e=>{if(!pinned()||e.ctrlKey)return;
- if(target>=.999&&e.deltaY>0){wrapAcc+=e.deltaY;if(wrapAcc>120){wrapAcc=0;jumpToMonth(0);}}
+ if(target>=.999&&e.deltaY>0){wrapAcc+=e.deltaY;if(wrapAcc>120){wrapAcc=0;jumpToLanding();}}
  else wrapAcc=0;},{passive:true});
 function scrollToMonth(i){i=Math.max(0,Math.min(11,i));scrollTo({top:trackTop()+monthProg(i)*trackLen(),behavior:reduce?'auto':'smooth'});}
 function state(p){
@@ -291,8 +296,8 @@ function frame(now){
 }
 // Video export hook: open the page with #capture and call renderAt(seconds) for each frame.
 window.renderAt=t=>{clock=t;draw(t,(t%LOOP)/LOOP);};
-// 40-ish second film: intro, Jan..Dec, then wrap back to January
-window.renderFilm=(t,body=40.5)=>{clock=t;const p=t<body?Math.min(.9999,t/body):monthProg(0);draw(t,p);};
+// 40-ish second film: all routes, Jan..Dec, then wrap back to all routes
+window.renderFilm=(t,body=40.5)=>{clock=t;const p=t<body?Math.min(.9999,t/body):0;draw(t,p);};
 const FLOAT={west:0,east:2.1,basin:4.2};
 let seasonAt=-9,rip={x:960,y:640,tx:960,ty:640};
 function drawRipple(t,dt){
@@ -394,7 +399,7 @@ function draw(t,p){
  if(w<1){drawNumber(shown,-dir*160*we);drawNumber(cur,dir*160*(1-we));}else drawNumber(cur,0);ctx.restore();
  ctx.save();ctx.globalAlpha=1-L;ctx.beginPath();ctx.rect(TX,TOP,wx-TX,TH);ctx.clip();drawTicker(cur);ctx.restore();
  if(w<1&&L===0){ctx.save();ctx.beginPath();ctx.rect(wx,TOP,TR-wx,TH);ctx.clip();drawTicker(shown);ctx.restore();ctx.fillStyle=INK;ctx.fillRect(wx-5,TOP,10,TH);}
- drawProgress(cur,st.ie<1?0:st.f);
+ drawProgress(cur,st.ie<1?0:st.f,L);
  // light passing over the metal, then film grain
  if(!reduce){const ph=((t%9)/9)*2.4-.7,g=ctx.createLinearGradient(W*ph-500,0,W*ph+200,H*.55);
   g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');
@@ -446,7 +451,8 @@ function resize(){
 // ---------- interaction ----------
 const toSheet=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/S2,(e.clientY-r.top)/S2];};
 const nearDot=(x,y)=>{let best=-1,bd=24;dots.forEach(([dx,dy],i)=>{const d=Math.hypot(dx-x,dy-y);if(d<bd){bd=d;best=i;}});return best;};
-const barMonth=(x,y)=>y>118&&y<168&&x>PB.x0&&x<PB.x1?Math.min(11,Math.floor((x-PB.x0)/((PB.x1-PB.x0)/12))):-1;
+// slot under the pointer: 0 = ALL, 1..12 = Jan..Dec, -1 = none
+const barMonth=(x,y)=>y>118&&y<168&&x>PB.x0&&x<PB.x1?Math.min(12,Math.floor((x-PB.x0)/((PB.x1-PB.x0)/13))):-1;
 const onLake=y=>y>HB+10&&y<H-160;
 let drag=null,moved=0;
 canvas.addEventListener('pointermove',e=>{
@@ -458,7 +464,7 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerleave',()=>{hover=-1;drag=null;});
 canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;const [x,y]=toSheet(e);moved=0;if(onLake(y)&&nearDot(x,y)<0){drag=[x,y];canvas.style.cursor='grabbing';canvas.setPointerCapture(e.pointerId);}});
 canvas.addEventListener('pointerup',()=>{drag=null;});
-canvas.addEventListener('click',e=>{if(moved>4){moved=0;return;}const [x,y]=toSheet(e),d=nearDot(x,y),b=barMonth(x,y);if(d>=0)scrollToMonth(d);else if(b>=0)scrollToMonth(b);});
+canvas.addEventListener('click',e=>{if(moved>4){moved=0;return;}const [x,y]=toSheet(e),d=nearDot(x,y),b=barMonth(x,y);if(d>=0)scrollToMonth(d);else if(b===0)scrollToLanding();else if(b>0)scrollToMonth(b-1);});
 function resetView(){dragYaw=DEF.yaw;dragTilt=DEF.tilt-BASE_TILT;Z=DEF.zoom;setRelief(DEF.relief);apartTarget=DEF.spread;syncPanel();}
 const panel=document.getElementById('panel');
 const knob=k=>panel&&panel.querySelector(`[name=${k}]`);
@@ -475,7 +481,7 @@ if(ctl)ctl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='apart'||a==='together'){apartTarget=a==='apart'?1:0;ctl.querySelectorAll('[data-a=apart],[data-a=together]').forEach(x=>x.setAttribute('aria-pressed',x===b));}
  else if(a==='in')Z=Math.min(3,Z*1.15);else if(a==='out')Z=Math.max(.6,Z/1.15);else if(a==='reset')resetView();
  else if(a==='adjust'){const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',open);panel.hidden=!open;}syncPanel();});
-addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')Z=Math.min(3,Z*1.15);else if(e.key==='-')Z=Math.max(.6,Z/1.15);else if(e.key==='0')resetView();else if(!pinned())return;else if(e.key==='ArrowRight'){if(cur===11&&target>=INTRO){jumpToMonth(0);e.preventDefault();return;}scrollToMonth(target<INTRO?0:cur+1);e.preventDefault();}else if(e.key==='ArrowLeft'){if(cur===0&&target>=INTRO){jumpToMonth(11);e.preventDefault();return;}scrollToMonth(cur-1);e.preventDefault();}});
+addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')Z=Math.min(3,Z*1.15);else if(e.key==='-')Z=Math.max(.6,Z/1.15);else if(e.key==='0')resetView();else if(!pinned())return;else if(e.key==='ArrowRight'){if(cur===11&&target>=INTRO){jumpToLanding();e.preventDefault();return;}scrollToMonth(target<INTRO?0:cur+1);e.preventDefault();}else if(e.key==='ArrowLeft'){if(target<INTRO){jumpToMonth(11);e.preventDefault();return;}if(cur===0){scrollToLanding();e.preventDefault();return;}scrollToMonth(cur-1);e.preventDefault();}});
 addEventListener('scroll',readScroll,{passive:true});
 for(const ev of ['wheel','touchstart','pointerdown','keydown'])addEventListener(ev,()=>{idleAt=clock;},{passive:true});
 addEventListener('resize',resize);
