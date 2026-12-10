@@ -14,8 +14,9 @@
    Part A (Index) is the ink that sits on top of it. */
 :root{--head:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Inter Tight","Helvetica Neue",Arial,sans-serif;--hair:rgba(0,0,0,.3)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#eceef0;overflow:hidden}
-#fit{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;color:#000;font:400 16px/1.4 var(--body);
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+body{margin:0;height:800vh;background:#eceef0}
+#fit{position:fixed;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;color:#000;font:400 16px/1.4 var(--body);
  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb)}
 #fit>*{position:absolute}
 h1,h2,p{margin:0}
@@ -30,10 +31,12 @@ h1,h2,p{margin:0}
 a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3px}
 /* Part A */
 #A{left:690px;top:92px;width:600px;height:900px;border:1px solid var(--hair)}
-#A img{position:absolute;inset:0;width:100%;height:100%}
+#A .st{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#A .cupL{inset:150px 0;height:auto}
 #A .label{position:absolute;left:0;bottom:-24px}
 .minis{left:64px;top:262px;width:74px;display:grid;gap:16px}
-.minis figure{margin:0;position:relative}
+.minis figure{margin:0;position:relative;cursor:pointer;transition:opacity .4s}
+.minis.step figure{opacity:.3}.minis.step figure.on{opacity:1}
 .minis .sheet{position:relative;aspect-ratio:2/3;border:1px solid var(--hair);background:rgba(255,255,255,.35)}
 .minis .cup{border:0;background:none}
 .minis img,.minis svg{position:absolute;inset:0;width:100%;height:100%}
@@ -45,6 +48,7 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
 .steps b{font:600 20px/1 var(--head);margin-right:8px}
 .steps .label{color:#000}
 #ver{left:64px;bottom:40px}
+#hint{left:690px;bottom:40px;transition:opacity .5s}
 </style>
 </head>
 <body>
@@ -62,7 +66,11 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
   <figure><div class="sheet"><img src="../img/ink-05.png" alt="The channel runs one way"></div><b>05</b></figure>
   <figure><div class="sheet"><img src="../img/ink-06.png" alt="A pool forms at the edge"></div><b>06</b></figure>
  </div>
- <div id="A"><img src="../img/ink-07.png" alt="The dried drawing left by the melting ink-ice"><span class="label">07 · Ink-ice on paper</span></div>
+ <div id="A" role="img" aria-label="The melt, stage by stage: frozen in the cup, blank sheet, placed, a channel starts, it runs one way, pooling, and the dried drawing">
+  <svg class="st cupL" viewBox="0 0 200 200" fill="none" stroke="#000"><circle cx="100" cy="100" r="96" stroke-width=".5"/><circle cx="100" cy="100" r="84" stroke-width=".25" opacity=".6"/><circle cx="100" cy="100" r="66" stroke-width=".25" opacity=".45"/><circle cx="100" cy="100" r="48" stroke-width=".3" opacity=".6"/><circle cx="100" cy="100" r="34" fill="#000" stroke="none"/></svg>
+  <div class="st"></div>
+  <img class="st" src="../img/ink-03.png" alt=""><img class="st" src="../img/ink-04.png" alt=""><img class="st" src="../img/ink-05.png" alt=""><img class="st" src="../img/ink-06.png" alt=""><img class="st" src="../img/ink-07.png" alt="">
+  <span class="label" id="capA">07 · Ink-ice on paper</span></div>
 
  <div class="word" id="wB"><span class="n">B</span><h2>Instruction</h2></div>
  <div class="steps" id="steps">
@@ -74,12 +82,27 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
   <div><b>06</b><span class="label">Press hard</span></div>
  </div>
  <span class="label" id="ver"></span>
+ <span class="label" id="hint">Scroll ↓</span>
 </main>
 <script>
 // scale the 1920x1080 sheet to the window
 const fit=document.getElementById('fit');
-function place(){const s=Math.min(innerWidth/1920,innerHeight/1080);fit.style.transform=`scale(${s}) translate(-50%,-50%)`}
+function place(){const s=Math.min(document.documentElement.clientWidth/1920,innerHeight/1080);fit.style.transform=`scale(${s}) translate(-50%,-50%)`}
 addEventListener('resize',place);place();
+
+// Part A: scrolling steps through the melt. Stops: dried drawing first, then stages 01 to 07.
+{
+const L=[...document.querySelectorAll('#A .st')],cap=document.getElementById('capA'),minis=document.querySelector('.minis'),figs=[...minis.children],hint=document.getElementById('hint');
+const ORDER=[6,0,1,2,3,4,5,6],NAMES=['Frozen in the cup','Blank sheet','Placed','A channel starts','It runs one way','Pooling','Ink-ice on paper'];
+const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+function scrollA(){const max=document.documentElement.scrollHeight-innerHeight,p=max>0?Math.max(0,Math.min(1,scrollY/max))*(ORDER.length-1):0;
+ const i=Math.min(ORDER.length-2,Math.floor(p)),f=sm((p-i-.3)/.4),a=ORDER[i],b=ORDER[i+1],o=new Array(7).fill(0);o[a]+=1-f;o[b]+=f;
+ L.forEach((e,k)=>e.style.opacity=Math.min(1,o[k]));
+ const now=f<.5?a:b,stepping=p>.3;cap.textContent='0'+(now+1)+' · '+NAMES[now];
+ minis.classList.toggle('step',stepping);figs.forEach((e,k)=>e.classList.toggle('on',k==now));hint.style.opacity=p>.3?0:1}
+addEventListener('scroll',scrollA,{passive:true});addEventListener('resize',scrollA);scrollA();
+figs.forEach((e,k)=>e.addEventListener('click',()=>{const max=document.documentElement.scrollHeight-innerHeight;scrollTo({top:max*(k+1)/(ORDER.length-1),behavior:'smooth'})}));
+}
 
 // Part B: the six instructions, drawn by rule across the whole poster (same logic as the simulator).
 // One run = 45 s: draw the six steps, hold, fade, then start again from a new random seed.
