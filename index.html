@@ -4,28 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GMDP-549A-01.26FA</title>
-<meta name="description" content="Archive of work for GMDP-549A-01.26FA.">
+<meta name="description" content="Work for GMDP-549A-01.26FA.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@300;600&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* Placeholder until the landing page is built: just the two projects, in the posters' language. */
+/* Placeholder landing page: one card per project, in the posters' language (aluminum, black, hairlines). */
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{color:#000;font:400 16px/1.4 "Inter Tight","Helvetica Neue",Arial,sans-serif;padding:clamp(24px,4vw,64px);
- background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb) #eceef0;min-height:100vh}
-.label{font:600 11px/1 "Inter Tight",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:rgba(0,0,0,.6)}
-nav{margin-top:clamp(40px,8vw,96px);border-top:2px solid #000;max-width:1100px}
-a{display:flex;align-items:baseline;gap:clamp(16px,3vw,40px);padding:22px 0 18px;border-bottom:1px solid rgba(0,0,0,.25);color:#000;text-decoration:none;font:600 clamp(40px,7vw,104px)/.9 "Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase}
-a b{font:inherit;font-size:.45em;min-width:1.4em}
-a:hover,a:focus-visible{border-bottom-color:#000;outline:0}
+body{color:#000;font:400 16px/1.4 "Inter Tight","Helvetica Neue",Arial,sans-serif;padding:clamp(24px,4vw,64px);min-height:100vh;
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb) #eceef0}
+h1{margin:0;font:600 clamp(44px,7.4vw,112px)/.88 "Big Shoulders Display","Arial Narrow",sans-serif;letter-spacing:.005em;text-transform:uppercase}
+.bar{height:2.5px;background:#000;margin:clamp(14px,1.6vw,22px) 0 clamp(28px,4vw,56px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(24px,3vw,48px) clamp(20px,2.4vw,40px)}
+.card{display:block;color:#000;text-decoration:none}
+.thumb{display:block;aspect-ratio:16/9;width:100%;overflow:hidden;border:1px solid rgba(0,0,0,.3);background:rgba(255,255,255,.25)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.cap{display:flex;align-items:baseline;gap:14px;padding-top:12px;font:600 11px/1 "Inter Tight",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.cap b{font:300 40px/.8 "Big Shoulders Display","Arial Narrow",sans-serif;letter-spacing:0}
+a.card:hover .thumb,a.card:focus-visible .thumb{border-color:#000}
+a.card:hover img,a.card:focus-visible img{transform:scale(1.03)}
+a.card:focus-visible{outline:0}
+.card.empty{color:rgba(0,0,0,.28)}
+.card.empty .thumb{border-style:dashed;background:none}
+@media (prefers-reduced-motion:reduce){.thumb img{transition:none}}
 </style>
 </head>
 <body>
-<span class="label">GMDP-549A-01.26FA</span>
-<nav>
- <a href="project-1/"><b>01</b>Project 1</a>
- <a href="project-3/"><b>03</b>Project 3</a>
-</nav>
+<h1>GMDP-549A-01.26FA</h1>
+<div class="bar"></div>
+<main class="grid">
+ <a class="card" href="project-1/"><span class="thumb"><img style="object-position:0 50%" src="thumbs/project-1.jpg" alt="Castaic Lake motion poster" width="1280" height="720"></span><span class="cap"><b>01</b>Project 1</span></a>
+ <div class="card empty" aria-hidden="true"><span class="thumb"></span><span class="cap"><b>02</b></span></div>
+ <a class="card" href="project-3/"><span class="thumb"><img src="thumbs/project-3.jpg" alt="Index / Instruction poster" width="1280" height="720"></span><span class="cap"><b>03</b>Project 3</span></a>
+</main>
 </body>
 </html>
