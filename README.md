@@ -15,3 +15,8 @@ Live site: https://twangd.github.io/GMDP-549A-01.26FA/
 ### Preview locally
 The page loads its data with `fetch`, so open it through a local server rather than by double-clicking.
 In VS Code, install the **Live Server** extension, right-click `index.html`, and choose **Open with Live Server**.
+
+## Pieces
+
+- `/` GMDP-549A-01.26FA-1: Castaic Lake motion poster
+- `/2/` GMDP-549A-01.26FA-2: INDEX (P3 Drawing Systems), with the instruction drawing simulator in `/2/simulator/`
