@@ -9,14 +9,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* One 1920x1080 sheet, scaled to the window. Same language as the Castaic poster.
+/* One sheet 1920 wide, scaled to the window's full width; its height follows the window, so there are no side bars. Same language as the Castaic poster.
    Part B (Instruction) is the whole background, drawn once from a new random start in about 90 s.
    Part A (Index) is the ink that sits on top of it. */
 :root{--head:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Inter Tight","Helvetica Neue",Arial,sans-serif;--hair:rgba(0,0,0,.3)}
 *{box-sizing:border-box}
 html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 body{margin:0;height:100%;background:#eceef0;overflow:hidden}
-#fit{position:fixed;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;color:#000;font:400 16px/1.4 var(--body);
+#fit{position:fixed;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;color:#000;font:400 16px/1.4 var(--body);
  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb)}
 #fit>*{position:absolute}
 h1,h2,p{margin:0}
@@ -35,7 +35,7 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
 .minis{left:64px;top:262px;display:grid;grid-template-columns:repeat(6,58px);gap:0 34px}
 .minis figure{margin:0;position:relative;transition:opacity .4s}
 .minis.step figure{opacity:.3}.minis.step figure.on{opacity:1}
-.minis .sheet{position:relative;aspect-ratio:2/3;border:1px solid var(--hair);background:rgba(255,255,255,.35)}
+.minis .sheet{position:relative;aspect-ratio:2/3}
 .minis .cup{border:0;background:none}
 .minis img,.minis svg{position:absolute;inset:0;width:100%;height:100%}
 .minis b{display:block;margin-top:8px;font:600 20px/1 var(--head)}
@@ -79,7 +79,8 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
 <script>
 // scale the 1920x1080 sheet to the window
 const fit=document.getElementById('fit');
-function place(){const s=Math.min(document.documentElement.clientWidth/1920,innerHeight/1080);fit.style.transform=`scale(${s}) translate(-50%,-50%)`}
+let FITH=1080; // the sheet's height in its own units: 1080 in a 16:9 window, less in a wider one, more in a taller one
+function place(){const s=document.documentElement.clientWidth/1920;FITH=Math.max(400,innerHeight/s);fit.style.height=FITH+'px';fit.style.transform=`scale(${s})`}
 addEventListener('resize',place);place();
 
 // Part A: the melt, bold and translucent, running on the diagonal from the bottom left corner
@@ -105,12 +106,12 @@ function ink(al,mix){ // the current shape, drawn large; mix = how much of the d
   cx.globalAlpha=al*Math.min(1,INK*1.1)*mix;cx.drawImage(big,0,0,GW,GH)}
  cx.globalAlpha=1}
 function render(t){
- last=t;S=Math.min(2,Math.max(1,devicePixelRatio||1));const w=1920*S,h=1080*S;if(cvA.width!=w){cvA.width=w;cvA.height=h}
+ last=t;S=Math.min(2,Math.max(1,devicePixelRatio||1));const w=1920*S,h=Math.round(FITH*S);if(cvA.width!=w||cvA.height!=h){cvA.width=w;cvA.height=h}
  cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,w,h);
  let now=6;
  if(F){
   // the disc's centre sits on the bottom left corner; the sheet is turned so the melt heads for the top right
-  const k=1060/975*ZOOM*(975/GH);cx.setTransform(S,0,0,S,0,0);cx.translate(0,1080);cx.rotate(TURN);cx.scale(k,k);cx.translate(-PUCK.cx,-PUCK.cy);
+  const k=1060/975*ZOOM*(975/GH);cx.setTransform(S,0,0,S,0,0);cx.translate(0,FITH);cx.rotate(TURN);cx.scale(k,k);cx.translate(-PUCK.cx,-PUCK.cy);
   if(t<T[1]){const f=sm(t/T[1]);shape(F[0],null,0,(1-f)*PUCK.r*1.1);ink(sm(f*2.5),0);now=t<T[1]*.34?0:t<T[1]*.67?1:2}
   else if(t>=T[5]){shape(F[4],null,0,0);ink(1,1)}
   else{let i=1;while(t>=T[i+1])i++;const f=(t-T[i])/(T[i+1]-T[i]);shape(F[i-1],F[i],f,0);ink(1,i==4?sm(f):0);now=f<.5?i+1:i+2}
@@ -152,8 +153,8 @@ function build(s){
 }
 const ease=x=>x<.5?2*x*x:1-2*(1-x)*(1-x);
 function draw(t){ // t: seconds into the run
- const d=Math.min(2,Math.max(1,devicePixelRatio||1)),w=1920*d,h=1080*d;if(cv.width!=w){cv.width=w;cv.height=h}
- const k=w/W,X=v=>v*k;ctx.clearRect(0,0,w,h);ctx.lineCap='round';
+ const d=Math.min(2,Math.max(1,devicePixelRatio||1)),w=1920*d,h=Math.round(FITH*d);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+ lastT=t;const k=w/W,X=v=>v*k;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.setTransform(1,0,0,1,0,(h-1080*d)/2);ctx.lineCap='round'; // the drawing stays centred
  const press=Math.max(0,Math.min(1,(t-START[5])/DUR[5]));
  steps.forEach((L,s)=>{const f=ease(Math.max(0,Math.min(1,(t-START[s])/DUR[s])))*L.length;L.forEach((o,i)=>{const u=Math.max(0,Math.min(1,f-i));if(u<=0)return;ctx.beginPath();
   if(o.t=='pt'){ctx.fillStyle='#000';ctx.arc(X(o.x),X(o.y),3.4*d*u,0,6.2832);ctx.fill();return}
@@ -167,6 +168,7 @@ function draw(t){ // t: seconds into the run
 }
 const newSeed=()=>(Math.random()*1e9)|0;
 let t0=0;
+let lastT=0;addEventListener('resize',()=>draw(lastT));
 function frame(ts){t0=t0||ts;const t=(ts-t0)/1000;draw(t);if(t<DRAW+1)requestAnimationFrame(frame)}
 const q=new URLSearchParams(location.search);
 build(q.has('seed')?parseInt(q.get('seed'),36):newSeed());
