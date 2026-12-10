@@ -4,70 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GMDP-549A-01.26FA-2</title>
-<meta name="description" content="INDEX poster: a drawing made by melting ink-ice beside a drawing made by following six instructions.">
+<meta name="description" content="INDEX / INSTRUCTION poster: a drawing left by melting ink-ice, over a drawing that keeps redrawing itself from six instructions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* One 1920x1080 sheet, scaled to the window. Same language as the Castaic poster. */
-:root{--head:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Inter Tight","Helvetica Neue",Arial,sans-serif;--hair:rgba(0,0,0,.22)}
+/* One 1920x1080 sheet, scaled to the window. Same language as the Castaic poster.
+   Part B (Instruction) is the whole background, redrawn from a new random start every 45 s.
+   Part A (Index) is the ink that sits on top of it. */
+:root{--head:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Inter Tight","Helvetica Neue",Arial,sans-serif;--hair:rgba(0,0,0,.3)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#eceef0;overflow:hidden}
-#fit{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;color:#000;font:400 16px/1.4 var(--body);
+#fit{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;color:#000;font:400 16px/1.4 var(--body);
  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb)}
 #fit>*{position:absolute}
 h1,h2,p{margin:0}
-.label{font:600 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:rgba(0,0,0,.55)}
-h1{left:64px;top:30px;font:600 168px/.86 var(--head);text-transform:uppercase;border-bottom:2px solid #000;padding:0 40px 14px 0}
+#cv{inset:0;width:100%;height:100%}
+.label{font:600 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:rgba(0,0,0,.6)}
+.word{display:flex;align-items:flex-end;gap:20px}
+.word .n{font:600 76px/.8 var(--head)}
+.word h2{font:600 168px/.8 var(--head);text-transform:uppercase}
+#wA{left:64px;top:44px;border-bottom:2px solid #000;padding:0 36px 18px 0}
+#wB{right:64px;bottom:96px;border-bottom:2px solid #000;padding:0 0 18px 36px}
 .meta{right:64px;top:40px;display:flex;gap:28px}
-.ruler{left:64px;right:64px;top:206px;height:10px;background:
- repeating-linear-gradient(90deg,#000 0 1px,transparent 1px 100px) 0 0/100% 10px no-repeat,
- repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 1px,transparent 1px 10px) 0 0/100% 5px no-repeat}
-.sheet{background:rgba(255,255,255,.58);border:1px solid var(--hair);box-shadow:0 22px 44px -24px rgba(0,0,0,.4)}
-.sheet img,.sheet canvas,.sheet svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#A{left:452px;top:250px;width:440px;height:660px}
-#B{left:1016px;top:250px;width:840px;height:630px;cursor:pointer}
-.minis{left:64px;top:538px;width:330px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 18px}
-.minis figure{margin:0}
-.minis .sheet{position:relative;aspect-ratio:2/3;box-shadow:0 10px 20px -14px rgba(0,0,0,.4)}
-.minis .cup{background:none;border:0;box-shadow:none}
-.minis b,.steps b{display:block;font:600 20px/1 var(--head);margin-top:8px}
-.cap{display:flex;align-items:flex-end;gap:22px}
-.cap .n{font:600 150px/.78 var(--head)}
-.cap h2{font:600 54px/.95 var(--head);text-transform:uppercase}
-.cap .label{display:block;margin-bottom:10px}
-#capA{left:64px;top:262px}
-#capB{left:1016px;bottom:44px}
-.steps{left:1250px;right:64px;bottom:46px;display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid #000}
-.steps div{padding:2px 0 0 0}
-.steps b{margin:10px 0 6px}
-.seven{left:452px;top:926px;display:flex;align-items:baseline;gap:8px}
-.seven b{font:600 20px/1 var(--head)}
-.back{left:64px;bottom:44px}
-a{color:inherit;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3px}
+a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3px}
+/* Part A */
+#A{left:690px;top:92px;width:600px;height:900px;border:1px solid var(--hair)}
+#A img{position:absolute;inset:0;width:100%;height:100%}
+#A .label{position:absolute;left:0;bottom:-24px}
+.minis{left:64px;top:262px;width:74px;display:grid;gap:16px}
+.minis figure{margin:0;position:relative}
+.minis .sheet{position:relative;aspect-ratio:2/3;border:1px solid var(--hair);background:rgba(255,255,255,.35)}
+.minis .cup{border:0;background:none}
+.minis img,.minis svg{position:absolute;inset:0;width:100%;height:100%}
+.minis b{position:absolute;left:88px;bottom:0;font:600 20px/1 var(--head)}
+/* Part B */
+.steps{right:64px;bottom:40px;width:760px;display:grid;grid-template-columns:repeat(6,1fr);gap:0}
+.steps div{opacity:.32;transition:opacity .6s}
+.steps div.on{opacity:1}
+.steps b{font:600 20px/1 var(--head);margin-right:8px}
+.steps .label{color:#000}
+#ver{left:64px;bottom:40px}
 </style>
 </head>
 <body>
 <main id="fit">
- <h1>Index</h1>
- <div class="meta"><span class="label">GMDP-549A-01.26FA-2</span><span class="label">P3 Drawing Systems</span><a class="label" href="../index.html" style="color:#000">Process</a></div>
- <div class="ruler" aria-hidden="true"></div>
+ <canvas id="cv" role="img" aria-label="Background: a drawing made by following six instructions, redrawn from a new random start about every 45 seconds"></canvas>
 
- <div class="cap" id="capA"><span class="n">A</span><div><span class="label">Nobody drew it</span><h2>Melt</h2></div></div>
+ <div class="word" id="wA"><span class="n">A</span><h2>Index</h2></div>
+ <div class="meta"><span class="label">GMDP-549A-01.26FA-2</span><span class="label">P3 Drawing Systems</span><a class="label" href="../index.html">Process</a></div>
+
  <div class="minis">
-  <figure><div class="sheet cup"><svg viewBox="0 0 200 300" fill="none" stroke="#000" role="img" aria-label="Ink frozen in a cup"><circle cx="100" cy="150" r="96" stroke-width=".8"/><circle cx="100" cy="150" r="84" stroke-width=".4" opacity=".6"/><circle cx="100" cy="150" r="66" stroke-width=".4" opacity=".45"/><circle cx="100" cy="150" r="48" stroke-width=".5" opacity=".6"/><circle cx="100" cy="150" r="33" fill="#000" stroke="none"/></svg></div><b>01</b></figure>
+  <figure><div class="sheet cup"><svg viewBox="0 0 200 300" fill="none" stroke="#000" role="img" aria-label="Ink frozen in a cup"><circle cx="100" cy="150" r="96" stroke-width="1"/><circle cx="100" cy="150" r="70" stroke-width=".6" opacity=".5"/><circle cx="100" cy="150" r="36" fill="#000" stroke="none"/></svg></div><b>01</b></figure>
   <figure><div class="sheet" role="img" aria-label="Blank sheet"></div><b>02</b></figure>
   <figure><div class="sheet"><img src="../img/ink-03.png" alt="Ink-ice placed in the center"></div><b>03</b></figure>
   <figure><div class="sheet"><img src="../img/ink-04.png" alt="A channel starts"></div><b>04</b></figure>
   <figure><div class="sheet"><img src="../img/ink-05.png" alt="The channel runs one way"></div><b>05</b></figure>
   <figure><div class="sheet"><img src="../img/ink-06.png" alt="A pool forms at the edge"></div><b>06</b></figure>
  </div>
- <div class="sheet" id="A"><img src="../img/ink-07.png" alt="The dried drawing left by the melting ink-ice"></div>
- <div class="seven"><b>07</b><span class="label">Ink-ice on paper</span></div>
+ <div id="A"><img src="../img/ink-07.png" alt="The dried drawing left by the melting ink-ice"><span class="label">07 · Ink-ice on paper</span></div>
 
- <div class="sheet" id="B" title="Click for another version"><canvas id="cv" role="img" aria-label="A drawing made by following the six instructions"></canvas></div>
- <div class="cap" id="capB"><span class="n">B</span><div><span class="label">Anybody can draw it</span><h2>Rule</h2></div></div>
- <div class="steps">
+ <div class="word" id="wB"><span class="n">B</span><h2>Instruction</h2></div>
+ <div class="steps" id="steps">
   <div><b>01</b><span class="label">6 points</span></div>
   <div><b>02</b><span class="label">Circles</span></div>
   <div><b>03</b><span class="label">Nearest</span></div>
@@ -75,6 +73,7 @@ a{color:inherit;text-decoration:none;border-bottom:1px solid #000;padding-bottom
   <div><b>05</b><span class="label">Copies</span></div>
   <div><b>06</b><span class="label">Press hard</span></div>
  </div>
+ <span class="label" id="ver"></span>
 </main>
 <script>
 // scale the 1920x1080 sheet to the window
@@ -82,17 +81,19 @@ const fit=document.getElementById('fit');
 function place(){const s=Math.min(innerWidth/1920,innerHeight/1080);fit.style.transform=`scale(${s}) translate(-50%,-50%)`}
 addEventListener('resize',place);place();
 
-// Part B: the six instructions, drawn by rule (same logic as the simulator)
+// Part B: the six instructions, drawn by rule across the whole poster (same logic as the simulator).
+// One run = 45 s: draw the six steps, hold, fade, then start again from a new random seed.
 {
-const W=24,H=18,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const q=new URLSearchParams(location.search);
-let seed=q.has('seed')?parseInt(q.get('seed'),36):58,steps=[],t0=0,anim=false;
+const W=32,H=18,cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stepEls=[...document.querySelectorAll('#steps div')],ver=document.getElementById('ver');
+const DUR=[3,7,5,15,4,4],HOLD=5,FADE=2,DRAW=DUR.reduce((a,b)=>a+b),RUN=DRAW+HOLD+FADE; // 38 + 5 + 2 = 45 s
+const START=DUR.map((d,i)=>DUR.slice(0,i).reduce((a,b)=>a+b,0));
+let seed=0,steps=[];
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function xc(a,b){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>a.r+b.r||d<Math.abs(a.r-b.r)||d==0)return[];const l=(a.r*a.r-b.r*b.r+d*d)/(2*d),h=Math.sqrt(Math.max(0,a.r*a.r-l*l)),mx=a.x+dx*l/d,my=a.y+dy*l/d;return[{x:mx+h*dy/d,y:my-h*dx/d},{x:mx-h*dy/d,y:my+h*dx/d}]}
 const on=p=>p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;
-function build(){
- const R=rng(seed),j=()=>R()-.5,n=6,ops=[];const mk=(s,o)=>{o.s=s;ops.push(o)};
- const pts=[];for(let i=0;i<n;i++)pts.push({x:3+(i+.15+R()*.7)*(18/n),y:H/2+j()*6.4});
+function build(s){
+ seed=s;const R=rng(seed),j=()=>R()-.5,n=6,ops=[];const mk=(s,o)=>{o.s=s;ops.push(o)};
+ const pts=[];for(let i=0;i<n;i++)pts.push({x:5+(i+.15+R()*.7)*(22/n),y:H/2+j()*7});
  pts.forEach(p=>mk(0,{t:'pt',...p}));
  pts.forEach(p=>{p.r=3+R()*5;mk(1,{t:'c',x:p.x,y:p.y,r:p.r,a0:R()*6.28})});
  const E=new Set,ends=pts.map(()=>[]);
@@ -102,22 +103,33 @@ function build(){
  for(let m=tris.length-1;m>0;m--){const k=(R()*(m+1))|0;[tris[m],tris[k]]=[tris[k],tris[m]]}
  tris.slice(0,2).forEach(T=>{const c={x:(T[0].x+T[1].x+T[2].x)/3,y:(T[0].y+T[1].y+T[2].y)/3},s=.4+R()*.2,v=T.map(p=>({x:c.x+(p.x-c.x)*s,y:c.y+(p.y-c.y)*s}));for(let m=0;m<3;m++)mk(4,{t:'l',a:v[m],b:v[(m+1)%3]})});
  steps=[0,1,2,3,4].map(s=>ops.filter(o=>o.s==s));
+ ver.textContent='Version '+seed.toString(36).toUpperCase();
 }
-function draw(p){ // p: 0..5 progress through the steps (5 = finished)
- const d=Math.max(2,devicePixelRatio||1),w=840*d,h=630*d;if(cv.width!=w){cv.width=w;cv.height=h}
+const ease=x=>x<.5?2*x*x:1-2*(1-x)*(1-x);
+function draw(t){ // t: seconds into the run
+ const d=Math.min(2,Math.max(1,devicePixelRatio||1)),w=1920*d,h=1080*d;if(cv.width!=w){cv.width=w;cv.height=h}
  const k=w/W,X=v=>v*k;ctx.clearRect(0,0,w,h);ctx.lineCap='round';
- steps.forEach((L,s)=>{const f=Math.max(0,Math.min(1,p-s))*L.length;L.forEach((o,i)=>{const t=Math.max(0,Math.min(1,f-i));if(t<=0)return;ctx.beginPath();
-  if(o.t=='pt'){ctx.fillStyle='#000';ctx.arc(X(o.x),X(o.y),3.2*d*t,0,6.2832);ctx.fill();return}
-  if(o.t=='c'){ctx.lineWidth=.6*d;ctx.strokeStyle='rgba(0,0,0,.3)';ctx.arc(X(o.x),X(o.y),X(o.r),o.a0,o.a0+6.2832*t)}
-  else{ctx.lineWidth=(s==4?.9:1.15)*d;ctx.strokeStyle='#000';ctx.moveTo(X(o.a.x),X(o.a.y));ctx.lineTo(X(o.a.x+(o.b.x-o.a.x)*t),X(o.a.y+(o.b.y-o.a.y)*t))}
+ const press=Math.max(0,Math.min(1,(t-START[5])/DUR[5])),fade=1-Math.max(0,Math.min(1,(t-DRAW-HOLD)/FADE));
+ ctx.globalAlpha=ease(fade);
+ steps.forEach((L,s)=>{const f=ease(Math.max(0,Math.min(1,(t-START[s])/DUR[s])))*L.length;L.forEach((o,i)=>{const u=Math.max(0,Math.min(1,f-i));if(u<=0)return;ctx.beginPath();
+  if(o.t=='pt'){ctx.fillStyle='#000';ctx.arc(X(o.x),X(o.y),3.4*d*u,0,6.2832);ctx.fill();return}
+  if(o.t=='c'){ctx.lineWidth=.7*d;ctx.strokeStyle='rgba(0,0,0,.26)';ctx.arc(X(o.x),X(o.y),X(o.r),o.a0,o.a0+6.2832*u)}
+  else{ctx.lineWidth=(.8+.55*press)*d;ctx.strokeStyle=`rgba(0,0,0,${.5+.5*press})`;ctx.moveTo(X(o.a.x),X(o.a.y));ctx.lineTo(X(o.a.x+(o.b.x-o.a.x)*u),X(o.a.y+(o.b.y-o.a.y)*u))}
   ctx.stroke()})});
+ ctx.globalAlpha=1;
+ let cur=5;for(let i=0;i<6;i++)if(t<START[i]+DUR[i]){cur=i;break}
+ stepEls.forEach((e,i)=>e.classList.toggle('on',t>=DRAW?true:i==cur));
 }
-function frame(ts){if(!anim)return;t0=t0||ts;const p=(ts-t0)/1300;draw(Math.min(5,p));if(p<5)requestAnimationFrame(frame);else anim=false}
-build();draw(5);
-// no auto-play: a click draws another classmate's version, step by step
-document.getElementById('B').addEventListener('click',()=>{seed=(Math.random()*1e9)|0;build();
- if(matchMedia('(prefers-reduced-motion:reduce)').matches){draw(5);return}t0=0;if(!anim){anim=true;requestAnimationFrame(frame)}});
-window.posterSeed=s=>{seed=s;build();draw(5)};
+const newSeed=()=>(Math.random()*1e9)|0;
+let t0=0;
+function frame(ts){t0=t0||ts;let t=(ts-t0)/1000;if(t>=RUN){build(newSeed());t0=ts;t=0}draw(t);requestAnimationFrame(frame)}
+const q=new URLSearchParams(location.search);
+build(q.has('seed')?parseInt(q.get('seed'),36):newSeed());
+window.renderAt=(t,s)=>{if(s!=null)build(s);draw(t)}; // for stills and video capture
+if(q.has('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)draw(DRAW+1);
+else requestAnimationFrame(frame);
+// a click starts a new version right away
+fit.addEventListener('click',e=>{if(e.target.closest('a'))return;build(newSeed());t0=0});
 }
 </script>
 </body>
