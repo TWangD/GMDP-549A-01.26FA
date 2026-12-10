@@ -1,6 +1,6 @@
-"""Project 2: renders the cyborg blue whale as high-contrast chrome (black ink + white light, transparent ground).
+"""Landing page: renders the cyborg blue whale as high-contrast chrome (black ink + white light, transparent ground).
 
-Usage: python tools/project2_chrome_whale.py project-2/img/whale.png [scale]
+Usage: python tools/chrome_whale.py img/whale.png [scale]
   scale = pixels per sheet unit of the working render (default 3); the sheet is 1920 x 1080 units.
 
 How it works: the whale is a real surface, not a flat drawing. Every pixel gets a depth (how far the
@@ -200,5 +200,8 @@ if __name__ == '__main__':
     out_w = min(im.width, 3840)
     if im.width != out_w:
         im = im.resize((out_w, out_w * H // W), Image.LANCZOS)
+    box = im.getbbox()                               # trim the empty sheet around the whale
+    pad = 24 * out_w // W
+    im = im.crop((max(0, box[0] - pad), max(0, box[1] - pad), min(im.width, box[2] + pad), min(im.height, box[3] + pad)))
     im.save(sys.argv[1], optimize=True)
     print(im.size)

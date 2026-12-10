@@ -15,7 +15,11 @@ html,body{margin:0;min-height:100%}
 body{color:#000;font:400 16px/1.4 "Inter Tight","Helvetica Neue",Arial,sans-serif;padding:clamp(24px,4vw,64px);min-height:100vh;
  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb) #eceef0}
 h1{margin:0;font:600 clamp(44px,7.4vw,112px)/.88 "Big Shoulders Display","Arial Narrow",sans-serif;letter-spacing:.005em;text-transform:uppercase}
-.bar{height:2.5px;background:#000;margin:clamp(14px,1.6vw,22px) 0 clamp(28px,4vw,56px)}
+.bar{height:2.5px;background:#000;margin:clamp(14px,1.6vw,22px) 0 clamp(20px,3vw,44px)}
+/* The whale: full width between the title and the cards. Made by tools/chrome_whale.py. */
+.hero{margin:0 0 clamp(28px,4vw,56px)}
+.hero img{display:block;width:100%;height:auto;animation:swim 9s ease-in-out infinite}
+@keyframes swim{0%,100%{transform:translateY(-1.2%) rotate(-.3deg)}50%{transform:translateY(1.2%) rotate(.3deg)}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(24px,3vw,48px) clamp(20px,2.4vw,40px)}
 .card{display:block;color:#000;text-decoration:none}
 .thumb{display:block;aspect-ratio:16/9;width:100%;overflow:hidden;border:1px solid rgba(0,0,0,.3);background:rgba(255,255,255,.25)}
@@ -27,15 +31,16 @@ a.card:hover img,a.card:focus-visible img{transform:scale(1.03)}
 a.card:focus-visible{outline:0}
 .card.empty{color:rgba(0,0,0,.28)}
 .card.empty .thumb{border-style:dashed;background:none}
-@media (prefers-reduced-motion:reduce){.thumb img{transition:none}}
+@media (prefers-reduced-motion:reduce){.thumb img{transition:none}.hero img{animation:none}}
 </style>
 </head>
 <body>
 <h1>GMDP-549A-01.26FA</h1>
 <div class="bar"></div>
+<figure class="hero"><img src="img/whale.png" width="3276" height="1091" alt="A chrome cyborg blue whale in black ink and white light: ribbed throat, lens eye, bolted hatch, ring joints and a segmented tail."></figure>
 <main class="grid">
  <a class="card" href="project-1/"><span class="thumb"><img style="object-position:0 50%" src="thumbs/project-1.jpg" alt="Castaic Lake motion poster" width="1280" height="720"></span><span class="cap"><b>01</b>Project 1</span></a>
- <a class="card" href="project-2/"><span class="thumb"><img src="thumbs/project-2.jpg" alt="Cyborg blue whale" width="1280" height="720"></span><span class="cap"><b>02</b>Project 2</span></a>
+ <div class="card empty" aria-hidden="true"><span class="thumb"></span><span class="cap"><b>02</b></span></div>
  <a class="card" href="project-3/"><span class="thumb"><img src="thumbs/project-3.jpg" alt="Index / Instruction poster" width="1280" height="720"></span><span class="cap"><b>03</b>Project 3</span></a>
 </main>
 </body>
