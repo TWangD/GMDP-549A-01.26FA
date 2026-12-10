@@ -19,9 +19,9 @@ CX, Y0 = 380, 70                       # bell centre line and top of the bell
 
 # One entry per jellyfish. R = bell radius, tall = bell height / R, drift = how far the tentacles trail sideways.
 JELLIES = [
-    dict(seed=3,  R=190, tall=1.08, tentacles=13, arms=4, length=1000, sway=58, wave=470, drift=150),
-    dict(seed=11, R=170, tall=1.25, tentacles=11, arms=3, length=860,  sway=46, wave=400, drift=-120),
-    dict(seed=24, R=150, tall=.92,  tentacles=9,  arms=4, length=700,  sway=40, wave=350, drift=80),
+    dict(seed=3,  R=200, tall=.98, tentacles=15, arms=6, length=1040, sway=30, wave=820, drift=-230),
+    dict(seed=11, R=178, tall=1.08, tentacles=13, arms=5, length=900,  sway=26, wave=700, drift=190),
+    dict(seed=24, R=156, tall=.90,  tentacles=11, arms=5, length=760,  sway=24, wave=640, drift=-150),
 ]
 
 # What the chrome mirrors, as bands of light. Positions run from 0 (facing the viewer) to 1 (the upper rim
@@ -54,7 +54,8 @@ def bell(x, y, R, Hb):
     vc = np.clip(v, 0, 1.08)
     r = R * np.sqrt(np.clip(1 - (1 - np.minimum(vc, 1)) ** 2, 0, 1)) * (1 - .11 * sstep(.80, 1.02, vc) ** 1.4) + 1e-3
     phi = np.arcsin(np.clip(bx / r, -1, 1))
-    vmax = 1.0 + .045 * np.cos(16 * phi)                # scalloped lower edge
+    lobe = np.abs(np.cos(8 * phi))                       # lappets: a ring of rounded lobes around the rim
+    vmax = .985 + .06 * lobe ** .6
     inside = (np.abs(bx) < r) & (v > 0) & (v < vmax)
     z = np.sqrt(np.clip(r ** 2 - bx ** 2, 0, None))
     z += 2.2 * np.cos(16 * phi) * sstep(.14, .32, v)                        # each gore bulges
@@ -63,12 +64,12 @@ def bell(x, y, R, Hb):
     for v0 in (.125, .50, .84):
         z -= 3.6 * gauss((v - v0) * Hb, 1.6)                                # ring seams
     z += 3.0 * (1 - sstep(.115, .135, v)) + 9 * np.sqrt(np.clip(1 - (np.hypot(bx, (v - .0) * Hb * 3.2) / (R * .16)) ** 2, 0, 1))  # cap + apex lens
-    z += 5.5 * np.sqrt(np.clip(np.sin(np.pi * np.clip((v - .86) / .14, 0, 1)), 0, 1))   # rim bumper
+    z += 8 * np.sqrt(np.clip(np.sin(np.pi * np.clip((v - .85) / .2, 0, 1)), 0, 1)) * (.25 + .75 * lobe ** .5) * (v > .85)   # lappet lobes
     for k in range(-4, 5):                                                  # portholes between the seams
         d = np.hypot((phi - k * np.pi / 8) * r, (v - .67) * Hb)
         z += 2.6 * (1 - sstep(10.5, 12.5, d)) - 2.6 * gauss(d - 7.5, 1.3) * (d < 11) + 5 * np.sqrt(np.clip(1 - (d / 5.5) ** 2, 0, 1))
-    for k in range(-8, 9):                                                  # rim bolts
-        d = np.hypot((phi - k * np.pi / 16) * r, (v - .935) * Hb)
+    for k in range(-4, 5):                                                  # one bolt on every lappet
+        d = np.hypot((phi - k * np.pi / 8) * r, (v - .94) * Hb)
         z += 2.4 * np.sqrt(np.clip(1 - (d / 3) ** 2, 0, 1))
     return np.where(inside, z, np.nan)
 
@@ -136,19 +137,19 @@ def render(j, scale):
     for k in range(j['tentacles']):                     # thin jointed cables from all around the rim
         az = 2 * np.pi * (k + rng.uniform(-.25, .25)) / j['tentacles']
         length = j['length'] * rng.uniform(.62, 1.0)
-        thick = rng.uniform(2.6, 4.2)
+        thick = rng.uniform(1.9, 3.0)
         layers.append(tube((h, w), scale, rim_y - 6, length,
                            flow(CX + .88 * R * np.sin(az), length, j['sway'] * rng.uniform(.7, 1.2), j['wave'] * rng.uniform(.85, 1.2),
                                 base_phase + .55 * np.sin(az) + rng.uniform(-.3, .3), j['drift'] * rng.uniform(.7, 1.15)),
                            lambda s, t=thick: t * (1 - .72 * s) + .25, .9 * R * np.cos(az) - 4, bead=11))
     for k in range(j['arms']):                          # wide ruffled ribbons from the throat
-        length = j['length'] * rng.uniform(.42, .68)
-        wide = R * rng.uniform(.10, .15)
-        off = (k - (j['arms'] - 1) / 2) * R * .16
+        length = j['length'] * rng.uniform(.5, .86)
+        wide = R * rng.uniform(.15, .24)
+        off = (k - (j['arms'] - 1) / 2) * R * .13
         layers.append(tube((h, w), scale, Y0 + Hb * 1.0 + R * .5, length,
-                           flow(CX + off, length, j['sway'] * rng.uniform(.9, 1.5), j['wave'] * rng.uniform(.6, .85),
-                                base_phase + k * 1.3, j['drift'] * rng.uniform(.5, .9)),
-                           lambda s, t=wide: t * np.sin(np.pi * np.clip(s, 0, 1) ** .45) ** .8 * (1 + .25 * np.sin(s * 31)) + .3,
+                           flow(CX + off, length, j['sway'] * rng.uniform(.9, 1.6), j['wave'] * rng.uniform(.35, .55),
+                                base_phase + k * 1.3, j['drift'] * rng.uniform(.35, .7)),
+                           lambda s, t=wide: t * np.sin(np.pi * np.clip(s, 0, 1) ** .45) ** .8 * (1 + .22 * np.sin(s * 47 + t) + .13 * np.sin(s * 113 + 2 * t)) + .3,
                            rng.uniform(-30, 60), ribbon=True, phase=rng.uniform(0, 6)))
 
     depth = np.full((h, w), np.nan, np.float32)
