@@ -4,7 +4,7 @@
 (()=>{
 const stage=document.getElementById('stage'),art=document.getElementById('art'),life=document.getElementById('life');
 const source=document.getElementById('still'),ctx=life.getContext('2d');
-const baitImage=new Image();baitImage.src='img/baitfish.png';
+const baitImage=new Image();baitImage.src='img/baitfish-ink.png';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'),TAU=Math.PI*2;
 let paused=reduce.matches,t=0,last=0,ready=false,gl=null,program=null,uniforms={};
 const pointer={x:836,y:470.5,on:false};
@@ -84,7 +84,7 @@ void main(){
   float axes=texture2D(lensImage,axesUV).b;
   float a=1.-(1.-core)*(1.-outer*.90)*(1.-axes*.78);
   float openness=smoothstep(.83,.98,min(c.r,min(c.g,c.b)));
-  c.rgb=mix(c.rgb,vec3(.25,.55,.54),a*openness*.82);
+  c.rgb=mix(c.rgb,vec3(0.),a*openness*.82);
  }
  gl_FragColor=c;
 }`;
@@ -209,7 +209,7 @@ function spine(f,u,kind){
 }
 function bait(f){
  if(!baitImage.naturalWidth)return;
- ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.heading);ctx.globalAlpha=.73;
+ ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.heading);ctx.globalAlpha=.9;
  const sw=baitImage.naturalWidth,sh=baitImage.naturalHeight,dh=f.size*sh/sw,n=12;
  for(let i=0;i<n;i++){
   const u=(i+.5)/n,dy=spine(f,u,'bait');
@@ -260,12 +260,12 @@ function orbit(){
   for(let i=0;i<=n;i++)path.push(orbitCurve(i/n*TAU,t,group));
   ctx.beginPath();ctx.moveTo(path[0].x,path[0].y);
   for(let i=1;i<path.length;i++)ctx.lineTo(path[i].x,path[i].y);
-  ctx.strokeStyle=group?'rgba(70,145,144,.23)':'rgba(188,192,10,.47)';ctx.lineWidth=group?.65:.9;ctx.stroke();
+  ctx.strokeStyle=group?'rgba(0,0,0,.28)':'rgba(0,0,0,.5)';ctx.lineWidth=group?.65:.9;ctx.stroke();
   const count=100;
   for(let i=1;i<count;i++){
    const age=(count-i)*.10,a=orbitPoint(t-age,group),b=orbitPoint(t-age+.10,group),u=i/count;
    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
-   ctx.strokeStyle=group?'rgba(48,140,143,'+(.30*u*u)+')':'rgba(197,198,0,'+(.82*u*u)+')';
+   ctx.strokeStyle=group?'rgba(0,0,0,'+(.45*u*u)+')':'rgba(0,0,0,'+(.9*u*u)+')';
    ctx.lineWidth=group?.6+u:.5+2*u*u;ctx.stroke();
   }
   // A fine companion strand separates and gathers again like a moving filament.
@@ -274,15 +274,15 @@ function orbit(){
    const a=i/100*TAU,p=orbitCurve(a,t-1.2,group);
    if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);
   }
-  ctx.strokeStyle=group?'rgba(110,169,160,.09)':'rgba(191,194,21,.15)';ctx.lineWidth=.45;ctx.stroke();
+  ctx.strokeStyle=group?'rgba(0,0,0,.12)':'rgba(0,0,0,.18)';ctx.lineWidth=.45;ctx.stroke();
   const head=orbitPoint(t,group);
-  ctx.beginPath();ctx.arc(head.x,head.y,group?2.4:3.8,0,TAU);ctx.fillStyle=group?'rgba(62,143,140,.62)':'rgba(194,194,13,.9)';ctx.fill();
+  ctx.beginPath();ctx.arc(head.x,head.y,group?2.4:3.8,0,TAU);ctx.fillStyle=group?'rgba(0,0,0,.7)':'#000';ctx.fill();
  }
  ctx.restore();
 }
 function ripple(x,y,rx,alpha){
  ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,rx*.12),0,0,TAU);
- ctx.strokeStyle='rgba(56,140,137,'+alpha+')';ctx.lineWidth=.8;ctx.stroke();
+ ctx.strokeStyle='rgba(0,0,0,'+alpha*1.6+')';ctx.lineWidth=.8;ctx.stroke();
 }
 function draw(){
  if(!ready)return;
