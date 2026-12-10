@@ -1,0 +1,43 @@
+/* Project 2: Portrait in the Cyber Space. All page styles. */
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#ffffff}
+body{display:grid;place-items:center}#stage{position:relative;width:100vw;height:56.28vw;max-width:177.68svh;max-height:100svh;overflow:hidden;isolation:isolate}
+#stage img,#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#still{object-fit:contain}#life{touch-action:manipulation}
+#stage:focus-visible{outline:1px solid #bed2c9;outline-offset:-1px}
+.chat-window{position:absolute;z-index:3;width:28%;padding:20px 22px 16px;border:1px solid rgba(38,120,121,.28);border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.23),rgba(238,255,251,.07) 55%,rgba(255,255,255,.16));backdrop-filter:blur(2px) saturate(1.08);-webkit-backdrop-filter:blur(2px) saturate(1.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 1px 0 0 rgba(255,255,255,.45),0 8px 24px rgba(25,98,99,.025);color:#23585b;font-family:Arial,sans-serif;cursor:default}
+.chat-window::after{content:"";position:absolute;bottom:-10px;width:18px;height:18px;background:rgba(245,255,251,.16);border-bottom:1px solid rgba(38,120,121,.28);transform:skewY(-35deg)}
+.response-window{left:3.2%;top:22%;min-height:146px}.response-window::after{left:22px;border-left:1px solid rgba(38,120,121,.28)}
+.user-window{right:3.2%;top:61%;}.user-window::after{right:22px;transform:skewY(35deg);border-right:1px solid rgba(38,120,121,.28)}
+.chat-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.chat-heading h2,.chat-heading label{margin:0;font-size:10px;letter-spacing:.16em;font-weight:600;color:#3c7678}
+.chat-status{font-size:10px;color:#6b8180;letter-spacing:.03em}
+#portrait-response{font-size:15px;line-height:1.55;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow-y:auto}
+#visitor-message{display:block;width:100%;resize:none;border:0;background:transparent;color:#23585b;font:15px/1.55 Arial,sans-serif;padding:0;min-height:64px;max-height:160px;outline:none}
+#visitor-message::placeholder{color:#73918f}
+.composer-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.composer-hint{font-size:10px;color:#6b8180}
+#send-message{display:grid;place-items:center;width:34px;height:34px;border:1px solid #bfd7d2;border-radius:50%;background:#edf5f1;color:#246369;cursor:pointer;transition:background .2s,transform .2s}
+#send-message:hover:not(:disabled){background:#deeee7;transform:translateY(-1px)}
+#send-message:disabled{opacity:.4;cursor:default}
+#send-message svg{width:16px;height:16px}
+.chat-window:focus-within{border-color:#5c9c98}
+#send-message:focus-visible,#portrait-response:focus-visible{outline:2px solid #5c9c98;outline-offset:4px}
+@media(max-width:700px){
+ html{overflow:auto}body{overflow:visible;height:auto;min-height:100svh;padding:210px 0 260px}
+ #stage{overflow:visible;max-width:none;max-height:none}
+ .chat-window{width:calc(100% - 40px);padding:18px 20px}
+ .response-window{left:20px;top:auto;bottom:calc(100% + 26px);min-height:135px}
+ .user-window{right:20px;top:calc(100% + 28px)}
+ #portrait-response{max-height:105px}
+}
+@media(prefers-reduced-motion:reduce){#send-message{transition:none}}
+
+.chat-window{ text-shadow:0 1px 3px rgba(255,255,255,.85)}
+#send-message{background:rgba(237,245,241,.35)}
+
+/* Fill desktop screens without letterboxing or stretching the scene. */
+@media(min-width:701px){
+ body{display:block;padding:0}
+ #stage{width:100vw;height:100dvh;max-width:none;max-height:none}
+}
+#still{object-fit:fill}
