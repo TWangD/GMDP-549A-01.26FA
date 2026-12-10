@@ -1,4 +1,4 @@
-"""Landing page: renders the PARTS of the cyborg jellyfish as high-contrast chrome sprites.
+"""Landing page: renders the PARTS of the cyborg jellyfish as high-contrast glass and chrome sprites.
 
 Usage: python tools/chrome_jellyfish.py img/jelly [scale]
   Writes bell.png, hub.png, link.png, joint.png, plate.png. js/jellyfish.js assembles and animates them:
@@ -38,8 +38,16 @@ def noise(shape, cell, rng):
     return np.asarray(Image.fromarray(small).resize((shape[1], shape[0]), Image.BICUBIC), dtype=np.float32)
 
 
-def chrome(depth, scale, seed=1, polish=1.0, outline=.7):
-    """Depth map (NaN = empty) -> RGBA image: white light, black ink, transparent ground."""
+# Glass: clear with a faint white tint, sharp white highlights, and ink only where the surface turns away.
+GLASS_TINT = .13                       # how milky the clear glass is (0 = invisible, 1 = solid white)
+GLASS_HIGHLIGHTS = [(.10, .145), (.50, .585), (.81, .90)]
+GLASS_SHADOW = (-.66, -.60)            # one thin dark band, like a refraction line
+GLASS_LINE = .007                      # thickness of the fine reflection outlines drawn inside the glass
+
+
+def chrome(depth, scale, seed=1, polish=1.0, outline=.7, glass=None):
+    """Depth map (NaN = empty) -> RGBA image: white light, black ink, transparent ground.
+    glass: optional mask of the pixels that are glass and not chrome."""
     rng = np.random.default_rng(seed)
     h, w = depth.shape
     mask = ~np.isnan(depth)
@@ -58,8 +66,21 @@ def chrome(depth, scale, seed=1, polish=1.0, outline=.7):
     light[bad] = 0
     k = 2 * int(round(outline * scale)) + 1
     a = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(k)), np.float32)
-    lum = np.where(mask, light, 0) * 255
-    return Image.fromarray(np.dstack([lum, lum, lum, a]).astype(np.uint8), 'RGBA')
+    lum = np.where(mask, light, 0)
+    a = a / 255
+    if glass is not None:
+        band = lambda lo, hi: sstep(lo - .009, lo + .009, q) * (1 - sstep(hi - .009, hi + .009, q))
+        hi_ = np.clip(sum(band(lo, hi) for lo, hi in GLASS_HIGHLIGHTS), 0, 1)
+        lines = sum(gauss(q - e, GLASS_LINE) for lo, hi in LIGHT_BANDS for e in (lo, hi))   # reflections drawn as outlines only
+        ink = np.clip(1 - sstep(.26, .58, nz) + .7 * band(*GLASS_SHADOW) + .85 * lines, 0, 1)   # edges that turn away, shadow band, outlines
+        ink = np.where(bad, 1, ink)
+        g_alpha = np.clip(GLASS_TINT + (1 - GLASS_TINT) * np.maximum(hi_ * .95, ink), 0, 1)
+        g_lum = np.where((ink > hi_ * .95) & (ink > GLASS_TINT), 0, 1)
+        g = glass & mask
+        lum = np.where(g, g_lum, lum)
+        a = np.where(g, g_alpha, a)
+    lum = lum * 255
+    return Image.fromarray(np.dstack([lum, lum, lum, a * 255]).astype(np.uint8), 'RGBA')
 
 
 def bell(scale):
@@ -100,7 +121,8 @@ def bell(scale):
     z -= 3.2 * gauss((v - .86) * Hb, 1.5)                                    # hinge line of the lobes
     for k in range(-GORES // 2, GORES // 2 + 1):                             # one hinge pin per lobe
         z += 3.0 * dome(np.hypot((phi - k * step) * r, (v - .90) * Hb), 3.4)
-    return chrome(np.where(inside, z, np.nan), scale, seed=3)
+    bolts = z - np.where(gap > 0, shell, frame) > 1.2                       # bolts, hinge pins and the cap lens stay chrome
+    return chrome(np.where(inside, z, np.nan), scale, seed=3, glass=(gap > 0) & ~bolts)
 
 
 def hub(scale):
@@ -127,7 +149,7 @@ def link(scale):
     bx = x - 9
     rho = 3.1 + 2.3 * (gauss(y - 9, 3.2) + gauss(y - 35, 3.2)) + .5 * np.cos((y - 22) * .9) * (np.abs(y - 22) < 9)
     z = np.where((np.abs(bx) < rho) & (y > 3) & (y < 41), np.sqrt(np.clip(rho ** 2 - bx ** 2, 0, None)), np.nan)
-    return chrome(z, scale, seed=7, polish=.25, outline=.45)
+    return chrome(z, scale, seed=7, polish=.25, outline=.35, glass=rho < 4.3)      # glass rod, chrome collars
 
 
 def joint(scale):
@@ -151,7 +173,7 @@ def plate(scale):
     z -= 3 * gauss(y - top - 9, 1.4) * (np.abs(bx) < 36)                    # seam under the pivot bar
     d = np.hypot(bx, y - 14)
     z += 3 * (1 - sstep(8, 9.5, d)) + 4 * dome(d, 4)                        # the pivot bearing
-    return chrome(np.where(inside, z, np.nan), scale, seed=11, polish=.5, outline=.5)
+    return chrome(np.where(inside, z, np.nan), scale, seed=11, polish=.5, outline=.4, glass=d > 9.5)   # glass plate, chrome pivot
 
 
 if __name__ == '__main__':

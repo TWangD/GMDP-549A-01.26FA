@@ -89,7 +89,7 @@
   function arm(m, j, t, k, phase) {
     const xs = [], ys = [], as = [];
     const side = k - (j.arms - 1) / 2, n = PLATES - 4 + Math.round(4 * Math.abs(Math.sin(k * 2.4 + j.seed)));   // each arm its own length
-    let x = side * 13, y = RIM + 112;
+    let x = side * 13, y = RIM + 92;
     for (let i = 0; i < n; i++) {
       const s = i / n, taper = 1.05 - .72 * s;
       const a = j.current * .55 * s + (.10 + .42 * s) * Math.sin(t * 1.05 * j.tempo - i * .46 + k * 2.1 + j.seed)
@@ -119,7 +119,7 @@
       (Math.cos(az) < 0 ? back : front).push([k, az]);
     }
     for (const [k, az] of back) tentacle(m, j, t, k, az, squeeze, phase);
-    part(m, 'hub', 150, 190, 75, 0, 0, RIM - 38, 0, 1);
+    part(m, 'hub', 150, 190, 75, 0, 0, RIM - 96, 0, 1.25);   // the hub reaches up inside the glass bell
     for (let k = 0; k < j.arms; k++) arm(m, j, t, k, phase);
     for (const [k, az] of front) tentacle(m, j, t, k, az, squeeze, phase);
     // the bell, squeezed about the middle of its rim
