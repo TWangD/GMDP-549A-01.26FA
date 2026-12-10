@@ -89,7 +89,7 @@ addEventListener('resize',place);place();
 {
 const cvA=document.getElementById('melt'),cx=cvA.getContext('2d'),cap=document.getElementById('capA'),minis=document.querySelector('.minis'),figs=[...minis.children];
 const q=new URLSearchParams(location.search),num=(k,d)=>q.has(k)?+q.get(k):d;
-const ZOOM=num('zoom',2.5),TURN=num('turn',34)*Math.PI/180,INK=num('ink',.26);
+const ZOOM=num('zoom',2.5),TURN=num('turn',34)*Math.PI/180,INK=num('ink',.15);
 const NAMES=['Frozen in the cup','Blank sheet','Placed','A channel starts','It runs one way','Pooling','Ink-ice on paper'];
 // seconds: the disc arrives, then 03>04, 04>05, 05>06, 06>07 (drying). 90 s in all, like Part B.
 const T=[0,6,24,44,68,90];
