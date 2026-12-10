@@ -30,10 +30,8 @@ h1,h2,p{margin:0}
 .meta{right:64px;top:40px;display:flex;gap:28px}
 a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3px}
 /* Part A */
-#A{left:690px;top:92px;width:600px;height:900px}
-#A .st{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-#A .cupL{inset:150px 0;height:auto}
-#A .label{position:absolute;left:0;bottom:-24px}
+#melt{inset:0;width:100%;height:100%}
+#capA{left:64px;top:232px}
 .minis{left:64px;top:262px;width:74px;display:grid;gap:16px}
 .minis figure{margin:0;position:relative;cursor:pointer;transition:opacity .4s}
 .minis.step figure{opacity:.3}.minis.step figure.on{opacity:1}
@@ -48,11 +46,12 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
 .steps b{font:600 20px/1 var(--head);margin-right:8px}
 .steps .label{color:#000}
 #ver{left:64px;bottom:40px}
-#hint{left:690px;bottom:40px;transition:opacity .5s}
+#hint{left:230px;bottom:40px;transition:opacity .5s}
 </style>
 </head>
 <body>
 <main id="fit">
+ <canvas id="melt" role="img" aria-label="The melt, full screen and translucent: scrolling moves it from the frozen disc to the dried drawing"></canvas>
  <canvas id="cv" role="img" aria-label="Background: a drawing made by following six instructions, drawn once from a new random start in about 90 seconds"></canvas>
 
  <div class="word" id="wA"><span class="n">A</span><h2>Index</h2></div>
@@ -65,11 +64,7 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
   <figure><div class="sheet"><img src="../img/ink-05.png" alt="The channel runs one way"></div><b>05</b></figure>
   <figure><div class="sheet"><img src="../img/ink-06.png" alt="A pool forms at the edge"></div><b>06</b></figure>
  </div>
- <div id="A" role="img" aria-label="The melt, stage by stage: frozen in the cup, blank sheet, placed, a channel starts, it runs one way, pooling, and the dried drawing">
-  <svg class="st cupL" viewBox="0 0 200 200" fill="none" stroke="#000"><circle cx="100" cy="100" r="96" stroke-width=".5"/><circle cx="100" cy="100" r="84" stroke-width=".25" opacity=".6"/><circle cx="100" cy="100" r="66" stroke-width=".25" opacity=".45"/><circle cx="100" cy="100" r="48" stroke-width=".3" opacity=".6"/><circle cx="100" cy="100" r="34" fill="#000" stroke="none"/></svg>
-  <div class="st"></div>
-  <img class="st" src="../img/ink-03.png" alt=""><img class="st" src="../img/ink-04.png" alt=""><img class="st" src="../img/ink-05.png" alt=""><img class="st" src="../img/ink-06.png" alt=""><img class="st" src="../img/ink-07.png" alt="">
-  <span class="label" id="capA">07 · Ink-ice on paper</span></div>
+ <span class="label" id="capA">07 · Ink-ice on paper</span>
 
  <div class="word" id="wB"><span class="n">B</span><h2>Instruction</h2></div>
  <div class="steps" id="steps">
@@ -89,18 +84,49 @@ const fit=document.getElementById('fit');
 function place(){const s=Math.min(document.documentElement.clientWidth/1920,innerHeight/1080);fit.style.transform=`scale(${s}) translate(-50%,-50%)`}
 addEventListener('resize',place);place();
 
-// Part A: scrolling steps through the melt. Stops: dried drawing first, then stages 01 to 07.
+// Part A: the melt, full screen and translucent. Scrolling moves through it.
+// The photos are the key frames (stages 03 to 07, stored as distance fields in melt/);
+// every frame in between is drawn by blending the two neighbouring fields, so the shape flows.
 {
-const L=[...document.querySelectorAll('#A .st')],cap=document.getElementById('capA'),minis=document.querySelector('.minis'),figs=[...minis.children],hint=document.getElementById('hint');
+const cvA=document.getElementById('melt'),cx=cvA.getContext('2d'),cap=document.getElementById('capA'),minis=document.querySelector('.minis'),figs=[...minis.children],hint=document.getElementById('hint');
+const GW=420,GH=650,SC=1060/GH,OX=(1920-GW*SC)/2,OY=10,INK=.5;   // region of the sheet, scaled to the poster's height
 const ORDER=[6,0,1,2,3,4,5,6],NAMES=['Frozen in the cup','Blank sheet','Placed','A channel starts','It runs one way','Pooling','Ink-ice on paper'];
 const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
-function scrollA(){const max=document.documentElement.scrollHeight-innerHeight,p=max>0?Math.max(0,Math.min(1,scrollY/max))*(ORDER.length-1):0;
- const i=Math.min(ORDER.length-2,Math.floor(p)),f=sm((p-i-.3)/.4),a=ORDER[i],b=ORDER[i+1],o=new Array(7).fill(0);o[a]+=1-f;o[b]+=f;
- L.forEach((e,k)=>e.style.opacity=Math.min(1,o[k]));
- const now=f<.5?a:b,stepping=p>.3;cap.textContent='0'+(now+1)+' · '+NAMES[now];
- minis.classList.toggle('step',stepping);figs.forEach((e,k)=>e.classList.toggle('on',k==now));hint.style.opacity=p>.3?0:1}
-addEventListener('scroll',scrollA,{passive:true});addEventListener('resize',scrollA);scrollA();
+const low=document.createElement('canvas');low.width=GW;low.height=GH;const lx=low.getContext('2d'),img=lx.createImageData(GW,GH);
+const big=document.createElement('canvas'),bx=big.getContext('2d');
+let F=null,tone=null,PUCK={cx:130,cy:510,r:80};
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=src});
+function field(im){const c=document.createElement('canvas');c.width=GW;c.height=GH;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,GW,GH).data,f=new Float32Array(GW*GH);for(let i=0;i<f.length;i++)f[i]=(d[i*4]*256+d[i*4+1]-32768)/64;return f}
+function shape(a,b,f,off){const d=img.data;for(let i=0,n=GW*GH;i<n;i++){const v=(b?a[i]+(b[i]-a[i])*f:a[i])+off,al=v<-.75?255:v>.75?0:(.5-v/1.5)*255;d[i*4+3]=al}lx.putImageData(img,0,0)}
+function cup(al){if(al<=0)return;const X=OX+PUCK.cx*SC,Y=OY+PUCK.cy*SC,R=PUCK.r*SC;cx.save();cx.globalAlpha=al;cx.strokeStyle='#000';
+ [[4.6,.9,.55],[4.1,.5,.3],[3.3,.5,.22],[2.5,.5,.22],[1.75,.6,.35]].forEach(([k,w,o])=>{cx.globalAlpha=al*o;cx.lineWidth=w*S;cx.beginPath();cx.arc(X,Y,R*k,0,6.2832);cx.stroke()});
+ cx.globalAlpha=al*INK;cx.fillStyle='#000';cx.beginPath();cx.arc(X,Y,R*1.05,0,6.2832);cx.fill();cx.restore()}
+let S=1;
+function ink(al,mix){ // the current low-res shape, drawn large; mix = how much of the dried drawing's tone shows
+ if(al<=0)return;cx.imageSmoothingQuality='high';
+ if(mix<1){cx.globalAlpha=al*INK*(1-mix);cx.drawImage(low,OX,OY,GW*SC,GH*SC)}
+ if(mix>0&&tone){bx.globalCompositeOperation='source-over';bx.clearRect(0,0,big.width,big.height);bx.drawImage(low,0,0,big.width,big.height);bx.globalCompositeOperation='source-in';bx.drawImage(tone,0,0,big.width,big.height);
+  cx.globalAlpha=al*Math.min(1,INK*1.35)*mix;cx.drawImage(big,OX,OY,GW*SC,GH*SC)}
+ cx.globalAlpha=1}
+function render(p){
+ S=Math.min(2,Math.max(1,devicePixelRatio||1));const w=1920*S,h=1080*S;if(cvA.width!=w){cvA.width=w;cvA.height=h;big.width=GW*2;big.height=GH*2}
+ cx.setTransform(S,0,0,S,0,0);cx.clearRect(0,0,1920,1080);
+ const i=Math.min(ORDER.length-2,Math.floor(p)),f=sm(p-i),a=ORDER[i],b=ORDER[i+1];
+ if(F){
+  if(a==6&&b==0){shape(F[4],null,0,0);ink(1-f,1);cup(f)}               // dried drawing -> frozen in the cup
+  else if(a==0){cup(1-f)}                                              // cup -> blank sheet
+  else if(a==1){shape(F[0],null,0,(1-f)*PUCK.r*1.1);ink(sm(f*3),0)}    // blank -> the puck arrives
+  else{shape(F[a-2],F[b-2],f,0);ink(1,b==6?f:0)}                       // the melt itself
+ }
+ const now=p-i<.5?a:b,stepping=p>.3;cap.textContent='0'+(now+1)+' · '+NAMES[now];
+ minis.classList.toggle('step',stepping);figs.forEach((e,k)=>e.classList.toggle('on',k==now));hint.style.opacity=stepping?0:1}
+const pos=()=>{const max=document.documentElement.scrollHeight-innerHeight;return max>0?Math.max(0,Math.min(1,scrollY/max))*(ORDER.length-1):0};
+let queued=false;const ask=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render(pos())})};
+addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);render(pos());
 figs.forEach((e,k)=>e.addEventListener('click',()=>{const max=document.documentElement.scrollHeight-innerHeight;scrollTo({top:max*(k+1)/(ORDER.length-1),behavior:'smooth'})}));
+Promise.all([...['03','04','05','06','07'].map(k=>loadImg('melt/sdf-'+k+'.png')),loadImg('melt/tone-07.png'),fetch('melt/meta.json').then(r=>r.json())]).then(r=>{
+ F=r.slice(0,5).map(field);tone=r[5];const m=r[6].stages[0];PUCK={cx:m.cx,cy:m.cy,r:m.r};render(pos())});
+window.meltAt=render; // for stills
 }
 
 // Part B: the six instructions, drawn by rule across the whole poster (same logic as the simulator).
