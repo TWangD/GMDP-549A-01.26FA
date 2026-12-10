@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* One sheet 1920 wide, scaled to the window's full width; its height follows the window, so there are no side bars. Same language as the Castaic poster.
-   Part B (Instruction) is the whole background, drawn once from a new random start in about 90 s.
+   Part B (Instruction) is the whole background, drawn once from a new random start in about 150 s.
    Part A (Index) is the ink that sits on top of it. */
 :root{--head:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Inter Tight","Helvetica Neue",Arial,sans-serif;--hair:rgba(0,0,0,.3)}
 *{box-sizing:border-box}
@@ -51,7 +51,7 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
 <body>
 <main id="fit">
  <canvas id="melt" role="img" aria-label="The melt, full screen and translucent: it runs diagonally from the frozen disc in the bottom left corner to the dried pool at the top right"></canvas>
- <canvas id="cv" role="img" aria-label="Background: a drawing made by following six instructions, drawn once from a new random start in about 90 seconds"></canvas>
+ <canvas id="cv" role="img" aria-label="Background: a drawing made by following six instructions, drawn once from a new random start in about two and a half minutes"></canvas>
 
  <div class="word" id="wA"><span class="n">A</span><h2>Index</h2></div>
 
@@ -92,8 +92,8 @@ const cvA=document.getElementById('melt'),cx=cvA.getContext('2d'),cap=document.g
 const q=new URLSearchParams(location.search),num=(k,d)=>q.has(k)?+q.get(k):d;
 const ZOOM=num('zoom',2.5),TURN=num('turn',34)*Math.PI/180,INK=num('ink',.15);
 const NAMES=['Frozen in the cup','Blank sheet','Placed','A channel starts','It runs one way','Pooling','Ink-ice on paper'];
-// seconds: the disc arrives, then 03>04, 04>05, 05>06, 06>07 (drying). 90 s in all, like Part B.
-const T=[0,6,24,44,68,90];
+// seconds: the disc arrives, then 03>04, 04>05, 05>06, 06>07 (drying). 150 s in all, like Part B.
+const T=[0,10,40,73,113,150];
 const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 let GW=630,GH=975,PUCK={cx:194,cy:766,r:120},F=null,tone=null,low,lx,img,big,bx,last=0,S=1;
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=src});
@@ -128,17 +128,17 @@ addEventListener('resize',()=>render(last));
 }
 
 // Part B: the six instructions, drawn by rule across the whole poster (same logic as the simulator).
-// One run = 90 s from a random seed on each visit. When it is complete it stays; it does not loop.
+// One run = 150 s from a random seed on each visit. When it is complete it stays; it does not loop.
 {
 const W=32,H=18,cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stepEls=[...document.querySelectorAll('#steps div')],ver=document.getElementById('ver');
-const DUR=[6,14,10,40,10,10],DRAW=DUR.reduce((a,b)=>a+b); // 90 s, then the finished drawing stays
+const DUR=[10,23,17,67,16,17],DRAW=DUR.reduce((a,b)=>a+b); // 150 s, then the finished drawing stays
 const START=DUR.map((d,i)=>DUR.slice(0,i).reduce((a,b)=>a+b,0));
 let seed=0,steps=[];
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function xc(a,b){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>a.r+b.r||d<Math.abs(a.r-b.r)||d==0)return[];const l=(a.r*a.r-b.r*b.r+d*d)/(2*d),h=Math.sqrt(Math.max(0,a.r*a.r-l*l)),mx=a.x+dx*l/d,my=a.y+dy*l/d;return[{x:mx+h*dy/d,y:my-h*dx/d},{x:mx-h*dy/d,y:my+h*dx/d}]}
 const on=p=>p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;
 function build(s){
- seed=s;const R=rng(seed),j=()=>R()-.5,n=6,ops=[];const mk=(s,o)=>{o.s=s;ops.push(o)};
+ seed=s;const R=rng(seed),j=()=>R()-.5,n=9,ops=[];const mk=(s,o)=>{o.s=s;ops.push(o)};
  const pts=[];for(let i=0;i<n;i++)pts.push({x:5+(i+.15+R()*.7)*(22/n),y:H/2+j()*7});
  pts.forEach(p=>mk(0,{t:'pt',...p}));
  pts.forEach(p=>{p.r=3+R()*5;mk(1,{t:'c',x:p.x,y:p.y,r:p.r,a0:R()*6.28})});
