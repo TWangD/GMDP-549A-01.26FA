@@ -17,13 +17,11 @@ body{color:#000;font:400 16px/1.4 "Inter Tight","Helvetica Neue",Arial,sans-seri
  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb) #eceef0}
 h1{margin:0;font:600 clamp(44px,7.4vw,112px)/.88 "Big Shoulders Display","Arial Narrow",sans-serif;letter-spacing:.005em;text-transform:uppercase}
 .bar{height:2.5px;background:#000;margin:clamp(14px,1.6vw,22px) 0 clamp(20px,3vw,44px)}
-/* The jellyfish: a stage between the title and the cards. Images are made by tools/chrome_jellyfish.py.
-   Each .jelly sets its own place (--x, --y), size (--h, % of the stage height), tilt (--tilt) and tempo (--t). */
-.hero{position:relative;aspect-ratio:16/7;margin:0 0 clamp(28px,4vw,56px);pointer-events:none}
-.jelly{position:absolute;left:var(--x);top:var(--y);height:var(--h);transform:rotate(var(--tilt));transform-origin:50% 12%}
-.jelly img{display:block;height:100%;width:auto;transform-origin:50% 10%;animation:drift var(--t) ease-in-out infinite;animation-delay:var(--d,0s)}
-@keyframes drift{0%,100%{transform:translateY(-2.5%) rotate(-1.6deg) skewX(-1.2deg) scaleY(1.012)}50%{transform:translateY(2.5%) rotate(1.6deg) skewX(1.2deg) scaleY(.988)}}
-@media (max-width:700px){.hero{aspect-ratio:4/3}}
+/* The jellyfish: a canvas stage between the title and the cards. js/jellyfish.js builds each one from the
+   chrome parts in img/jelly/ and moves every link, joint and plate. The stage bleeds a little past the page margins. */
+.hero{position:relative;aspect-ratio:16/7.4;margin:0 calc(-1*clamp(24px,4vw,64px)) clamp(28px,4vw,56px);pointer-events:none}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media (max-width:700px){.hero{aspect-ratio:1/1}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(24px,3vw,48px) clamp(20px,2.4vw,40px)}
 .card{display:block;color:#000;text-decoration:none}
 .thumb{display:block;aspect-ratio:16/9;width:100%;overflow:hidden;border:1px solid rgba(0,0,0,.3);background:rgba(255,255,255,.25)}
@@ -35,22 +33,18 @@ a.card:hover img,a.card:focus-visible img{transform:scale(1.03)}
 a.card:focus-visible{outline:0}
 .card.empty{color:rgba(0,0,0,.28)}
 .card.empty .thumb{border-style:dashed;background:none}
-@media (prefers-reduced-motion:reduce){.thumb img{transition:none}.jelly img{animation:none}}
+@media (prefers-reduced-motion:reduce){.thumb img{transition:none}}
 </style>
 </head>
 <body>
 <h1>GMDP-549A-01.26FA</h1>
 <div class="bar"></div>
-<div class="hero" role="img" aria-label="Chrome cyborg jellyfish drifting: bells with a ring of lobes and portholes, ribbed machine throats, a thick mass of ruffled ribbon arms and long jointed cable tentacles.">
- <div class="jelly" style="--x:8%;--y:4%;--h:88%;--tilt:-10deg;--t:14s;--d:-3s"><img src="img/jelly-2.png" width="1131" height="2138" alt=""></div>
- <div class="jelly" style="--x:35%;--y:10%;--h:42%;--tilt:12deg;--t:10s;--d:-6s"><img src="img/jelly-3.png" width="937" height="1773" alt=""></div>
- <div class="jelly" style="--x:50%;--y:-3%;--h:106%;--tilt:8deg;--t:12s"><img src="img/jelly-1.png" width="1175" height="2383" alt=""></div>
- <div class="jelly" style="--x:82%;--y:4%;--h:62%;--tilt:16deg;--t:9s;--d:-2s"><img src="img/jelly-3.png" width="937" height="1773" alt=""></div>
-</div>
+<div class="hero"><canvas id="jellies" role="img" aria-label="Chrome cyborg jellyfish drifting: plated bells on ball-bearing rings, ribbed machine throats, arms of pivoting plates and tentacles made of links and ball joints that ripple in the current."></canvas></div>
 <main class="grid">
  <a class="card" href="project-1/"><span class="thumb"><img style="object-position:0 50%" src="thumbs/project-1.jpg" alt="Castaic Lake motion poster" width="1280" height="720"></span><span class="cap"><b>01</b>Project 1</span></a>
  <div class="card empty" aria-hidden="true"><span class="thumb"></span><span class="cap"><b>02</b></span></div>
  <a class="card" href="project-3/"><span class="thumb"><img src="thumbs/project-3.jpg" alt="Index / Instruction poster" width="1280" height="720"></span><span class="cap"><b>03</b>Project 3</span></a>
 </main>
+<script src="js/jellyfish.js"></script>
 </body>
 </html>

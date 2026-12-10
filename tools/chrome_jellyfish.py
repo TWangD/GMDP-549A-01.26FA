@@ -1,35 +1,36 @@
-"""Landing page: renders cyborg jellyfish as high-contrast chrome (black ink + white light, transparent ground).
+"""Landing page: renders the PARTS of the cyborg jellyfish as high-contrast chrome sprites.
 
-Usage: python tools/chrome_jellyfish.py img [scale]
-  Writes img/jelly-1.png, jelly-2.png, jelly-3.png (three individuals from JELLIES below).
-  scale = pixels per unit of the working render (default 2); one jellyfish sheet is 760 x 1400 units.
+Usage: python tools/chrome_jellyfish.py img/jelly [scale]
+  Writes bell.png, hub.png, link.png, joint.png, plate.png. js/jellyfish.js assembles and animates them:
+  tentacles are chains of link + joint, oral arms are chains of plate, the bell pulses on its bearing ring.
+  scale = pixels per unit (default 3). All sizes below are in units; js/jellyfish.js uses the same units.
 
-How it works: each jellyfish is a real surface, not a flat drawing. Every pixel gets a depth (how far the
+How it works: every part is a real surface, not a flat drawing. Each pixel gets a depth (how far the
 surface bulges toward the viewer), the depth gives a surface direction, and that direction mirrors an
-imaginary studio (LIGHT_BANDS). The mirror image is then cut to pure black and white. The bell is a
-surface of revolution and the tentacles are tubes along flowing centre lines, so the same numbers can
-become a 3D model later.
+imaginary studio (LIGHT_BANDS). The mirror image is then cut to pure black and white. Because the parts
+are described in depth, the same numbers can become a 3D model later.
 """
 import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-W, H = 760, 1400
-CX, Y0 = 380, 70                       # bell centre line and top of the bell
-
-# One entry per jellyfish. R = bell radius, tall = bell height / R, drift = how far the tentacles trail sideways.
-JELLIES = [
-    dict(seed=3,  R=200, tall=.98, tentacles=15, arms=6, length=1040, sway=30, wave=820, drift=-230),
-    dict(seed=11, R=178, tall=1.08, tentacles=13, arms=5, length=900,  sway=26, wave=700, drift=190),
-    dict(seed=24, R=156, tall=.90,  tentacles=11, arms=5, length=760,  sway=24, wave=640, drift=-150),
-]
-
 # What the chrome mirrors, as bands of light. Positions run from 0 (facing the viewer) to 1 (the upper rim
 # of a round form) and to -1 (the lower rim). Everything outside a band is ink.
 LIGHT_BANDS = [(.04, .30), (.50, .585), (.81, .90), (-.40, -.07), (-.70, -.60)]
 
+R = 200                                # bell radius
+BELL_TALL = .98                        # bell height / radius
+GORES = 8                              # shell plates across the visible half of the bell
+
 sstep = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
 gauss = lambda d, s: np.exp(-(d / s) ** 2)
+dome = lambda d, r: np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1))      # 1 at the centre of a ball, 0 at its edge
+
+
+def grid(w, h, scale):
+    x = ((np.arange(int(w * scale), dtype=np.float32) + .5) / scale)[None, :]
+    y = ((np.arange(int(h * scale), dtype=np.float32) + .5) / scale)[:, None]
+    return x, y
 
 
 def noise(shape, cell, rng):
@@ -37,150 +38,126 @@ def noise(shape, cell, rng):
     return np.asarray(Image.fromarray(small).resize((shape[1], shape[0]), Image.BICUBIC), dtype=np.float32)
 
 
-def studio(rx, ry, rz, wob):
-    p = np.arctan2(-ry, rz) / np.pi
-    q = p + .035 * np.sin(4.6 * rx + 1.7) + .02 * np.sin(11 * rx - 6 * p) + wob
-    s = .009
-    light = np.zeros_like(q)
-    for lo, hi in LIGHT_BANDS:
-        light += sstep(lo - s, lo + s, q) * (1 - sstep(hi - s, hi + s, q))
-    return np.clip(light, 0, 1)
-
-
-def bell(x, y, R, Hb):
-    """The bell: a dome of revolution with gores, ring seams, portholes, a bolted rim and a lens cap."""
-    bx = x - CX
-    v = (y - Y0) / Hb
-    vc = np.clip(v, 0, 1.08)
-    r = R * np.sqrt(np.clip(1 - (1 - np.minimum(vc, 1)) ** 2, 0, 1)) * (1 - .11 * sstep(.80, 1.02, vc) ** 1.4) + 1e-3
-    phi = np.arcsin(np.clip(bx / r, -1, 1))
-    lobe = np.abs(np.cos(8 * phi))                       # lappets: a ring of rounded lobes around the rim
-    vmax = .985 + .06 * lobe ** .6
-    inside = (np.abs(bx) < r) & (v > 0) & (v < vmax)
-    z = np.sqrt(np.clip(r ** 2 - bx ** 2, 0, None))
-    z += 2.2 * np.cos(16 * phi) * sstep(.14, .32, v)                        # each gore bulges
-    for k in range(-4, 4):
-        z -= 3.6 * gauss((phi - (k + .5) * np.pi / 8) * r, 1.6) * (v > .125)   # gore seams
-    for v0 in (.125, .50, .84):
-        z -= 3.6 * gauss((v - v0) * Hb, 1.6)                                # ring seams
-    z += 3.0 * (1 - sstep(.115, .135, v)) + 9 * np.sqrt(np.clip(1 - (np.hypot(bx, (v - .0) * Hb * 3.2) / (R * .16)) ** 2, 0, 1))  # cap + apex lens
-    z += 8 * np.sqrt(np.clip(np.sin(np.pi * np.clip((v - .85) / .2, 0, 1)), 0, 1)) * (.25 + .75 * lobe ** .5) * (v > .85)   # lappet lobes
-    for k in range(-4, 5):                                                  # portholes between the seams
-        d = np.hypot((phi - k * np.pi / 8) * r, (v - .67) * Hb)
-        z += 2.6 * (1 - sstep(10.5, 12.5, d)) - 2.6 * gauss(d - 7.5, 1.3) * (d < 11) + 5 * np.sqrt(np.clip(1 - (d / 5.5) ** 2, 0, 1))
-    for k in range(-4, 5):                                                  # one bolt on every lappet
-        d = np.hypot((phi - k * np.pi / 8) * r, (v - .94) * Hb)
-        z += 2.4 * np.sqrt(np.clip(1 - (d / 3) ** 2, 0, 1))
-    return np.where(inside, z, np.nan)
-
-
-def core(x, y, R, Hb):
-    """The machine throat hanging under the bell: a stack of rings ending in a lens."""
-    y1 = Y0 + Hb * .92
-    length = R * .62
-    s = (y - y1) / length
-    w = R * .30 * (1 - .5 * np.clip(s, 0, 1)) * (1 + .07 * np.cos(2 * np.pi * (y - y1) / 15))
-    bx = x - CX
-    inside = (np.abs(bx) < w) & (s > 0) & (s < 1)
-    z = np.sqrt(np.clip(w ** 2 - bx ** 2, 0, None)) - 3.2 * gauss(((y - y1) % 15) - 7.5, 1.4)
-    tip = np.hypot(bx, y - (y1 + length))
-    lens = np.where(tip < R * .15, np.sqrt(np.clip((R * .15) ** 2 - tip ** 2, 0, None)), np.nan)
-    return np.where(inside, z, lens)
-
-
-def tube(shape, scale, y_start, length, cx_of, rho_of, z_off, ribbon=False, bead=0.0, phase=0.0):
-    """A tentacle (round cable) or oral arm (ruffled ribbon) hanging along the centre line cx_of(distance)."""
-    h, w = shape
-    out = np.full(shape, np.nan, np.float32)
-    r0, r1 = max(0, int(y_start * scale)), min(h, int((y_start + length) * scale))
-    if r1 <= r0:
-        return out
-    ys = (np.arange(r0, r1, dtype=np.float32) + .5) / scale
-    s = np.clip((ys - y_start) / length, 0, 1)
-    cx = cx_of(ys - y_start)
-    slope = np.gradient(cx, ys)
-    rho = rho_of(s)
-    xs = (np.arange(w, dtype=np.float32) + .5) / scale
-    d = (xs[None, :] - cx[:, None]) / np.sqrt(1 + slope[:, None] ** 2)
-    q = d / np.maximum(rho[:, None], 1e-3)
-    inside = np.abs(q) < 1
-    arc = np.cumsum(np.sqrt(1 + slope ** 2)) / scale
-    if ribbon:
-        z = .5 * rho[:, None] * np.sqrt(np.clip(1 - q ** 2, 0, 1)) + 2.6 * np.sin(arc[:, None] * .17 + phase + 2.4 * q) * np.clip(1 - np.abs(q), 0, 1) ** .5
-    else:
-        z = rho[:, None] * np.sqrt(np.clip(1 - q ** 2, 0, 1))
-        if bead:
-            z *= 1 - .45 * gauss((arc[:, None] % bead) - bead / 2, 1.3)       # jointed cable segments
-    out[r0:r1] = np.where(inside, z + z_off, np.nan)
-    return out
-
-
-def render(j, scale):
-    rng = np.random.default_rng(j['seed'])
-    w, h = int(W * scale), int(H * scale)
-    x = ((np.arange(w, dtype=np.float32) + .5) / scale)[None, :]
-    y = ((np.arange(h, dtype=np.float32) + .5) / scale)[:, None]
-    R, Hb = j['R'], j['R'] * j['tall']
-    rim_y = Y0 + Hb * .97
-    base_phase = rng.uniform(0, 2 * np.pi)
-
-    def flow(x_start, length, amp, wave, phase, drift):
-        """Centre line of something trailing in the current: grows wavier and drifts further toward its end."""
-        def cx(dist):
-            dist = np.maximum(dist, 0)
-            s = dist / length
-            return (x_start + amp * s ** 1.25 * np.sin(2 * np.pi * dist / wave + phase)
-                    + .35 * amp * s * np.sin(2 * np.pi * dist / (wave * .43) + 1.7 * phase) + drift * s ** 1.6)
-        return cx
-
-    layers = [core(x, y, R, Hb) - R * .15, bell(x, y, R, Hb)]
-    for k in range(j['tentacles']):                     # thin jointed cables from all around the rim
-        az = 2 * np.pi * (k + rng.uniform(-.25, .25)) / j['tentacles']
-        length = j['length'] * rng.uniform(.62, 1.0)
-        thick = rng.uniform(1.9, 3.0)
-        layers.append(tube((h, w), scale, rim_y - 6, length,
-                           flow(CX + .88 * R * np.sin(az), length, j['sway'] * rng.uniform(.7, 1.2), j['wave'] * rng.uniform(.85, 1.2),
-                                base_phase + .55 * np.sin(az) + rng.uniform(-.3, .3), j['drift'] * rng.uniform(.7, 1.15)),
-                           lambda s, t=thick: t * (1 - .72 * s) + .25, .9 * R * np.cos(az) - 4, bead=11))
-    for k in range(j['arms']):                          # wide ruffled ribbons from the throat
-        length = j['length'] * rng.uniform(.5, .86)
-        wide = R * rng.uniform(.15, .24)
-        off = (k - (j['arms'] - 1) / 2) * R * .13
-        layers.append(tube((h, w), scale, Y0 + Hb * 1.0 + R * .5, length,
-                           flow(CX + off, length, j['sway'] * rng.uniform(.9, 1.6), j['wave'] * rng.uniform(.35, .55),
-                                base_phase + k * 1.3, j['drift'] * rng.uniform(.35, .7)),
-                           lambda s, t=wide: t * np.sin(np.pi * np.clip(s, 0, 1) ** .45) ** .8 * (1 + .22 * np.sin(s * 47 + t) + .13 * np.sin(s * 113 + 2 * t)) + .3,
-                           rng.uniform(-30, 60), ribbon=True, phase=rng.uniform(0, 6)))
-
-    depth = np.full((h, w), np.nan, np.float32)
-    for layer in layers:
-        layer = layer.astype(np.float32)
-        take = ~np.isnan(layer) & (np.isnan(depth) | (layer > depth))
-        depth[take] = layer[take]
+def chrome(depth, scale, seed=1, polish=1.0, outline=.7):
+    """Depth map (NaN = empty) -> RGBA image: white light, black ink, transparent ground."""
+    rng = np.random.default_rng(seed)
+    h, w = depth.shape
     mask = ~np.isnan(depth)
-    depth += (2.2 * noise((h, w), int(70 * scale), rng) + .7 * noise((h, w), int(24 * scale), rng)) * mask   # hand-polished waviness
-
+    depth = depth + polish * (2.2 * noise((h, w), int(70 * scale), rng) + .7 * noise((h, w), int(24 * scale), rng)) * mask
     gy, gx = np.gradient(depth, 1 / scale)
     bad = np.isnan(gx) | np.isnan(gy)
     gx, gy = np.nan_to_num(gx), np.nan_to_num(gy)
     nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1)
-    nx, ny = -gx * nz, -gy * nz
-    light = studio(2 * nz * nx, 2 * nz * ny, 2 * nz * nz - 1, .06 * noise((h, w), int(90 * scale), rng))
+    rx, ry, rz = -2 * nz * nz * gx, -2 * nz * nz * gy, 2 * nz * nz - 1
+    p = np.arctan2(-ry, rz) / np.pi
+    q = p + .035 * np.sin(4.6 * rx + 1.7) + .02 * np.sin(11 * rx - 6 * p) + .06 * polish * noise((h, w), int(90 * scale), rng)
+    light = np.zeros_like(q)
+    for lo, hi in LIGHT_BANDS:
+        light += sstep(lo - .009, lo + .009, q) * (1 - sstep(hi - .009, hi + .009, q))
+    light = np.clip(light, 0, 1)
     light[bad] = 0
-
-    k = 2 * int(round(.7 * scale)) + 1
+    k = 2 * int(round(outline * scale)) + 1
     a = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(k)), np.float32)
     lum = np.where(mask, light, 0) * 255
-    im = Image.fromarray(np.dstack([lum, lum, lum, a]).astype(np.uint8), 'RGBA')
-    box = im.getbbox()
-    pad = int(10 * scale)
-    return im.crop((max(0, box[0] - pad), max(0, box[1] - pad), min(w, box[2] + pad), min(h, box[3] + pad)))
+    return Image.fromarray(np.dstack([lum, lum, lum, a]).astype(np.uint8), 'RGBA')
+
+
+def bell(scale):
+    """440 x 236 units. Separate shell plates over an inner frame, split by a ball-bearing ring; hinged lobes at the rim."""
+    x, y = grid(440, 236, scale)
+    cx, y0, Hb = 220, 14, R * BELL_TALL
+    bx, v = x - cx, (y - y0) / Hb
+    vc = np.clip(v, 0, 1.08)
+    r = R * np.sqrt(np.clip(1 - (1 - np.minimum(vc, 1)) ** 2, 0, 1)) * (1 - .11 * sstep(.80, 1.02, vc) ** 1.4) + 1e-3
+    phi = np.arcsin(np.clip(bx / r, -1, 1))
+    step = np.pi / GORES
+    lobe = np.abs(np.cos(GORES * phi))
+    inside = (np.abs(bx) < r) & (v > 0) & (v < .985 + .06 * lobe ** .6)
+    z = np.sqrt(np.clip(r ** 2 - bx ** 2, 0, None))
+
+    # gaps between the shell plates: along every gore and around the bearing ring
+    d_seam = np.abs(((phi / step + .5) % 1) - .5) * step * r                 # distance to the nearest gore seam
+    d_ring = np.abs(v - .50) * Hb
+    gap = np.minimum(np.where(v > .14, d_seam - 4.2, 99), d_ring - 10)
+    gap = np.where(v > .86, 99, gap)                                         # the rim lobes are one hinged row
+    shell = z + 2.4 * np.cos(2 * GORES * phi) * sstep(.14, .3, v) - 4.5 * np.exp(-np.clip(gap, 0, None) / 2.2)
+    frame = z - 12 - 1.8 * np.cos(v * Hb * .8)                               # ribbed inner frame seen through the gaps
+    balls = np.zeros_like(z)
+    for k in range(-11, 12):                                                 # the bearing: a ring of balls
+        d = np.hypot((phi - k * np.pi / 22) * r, (v - .50) * Hb)
+        balls = np.maximum(balls, 12.5 * dome(d, 7.2))
+    frame = np.where((d_ring < 10) & (balls > 0), z - 12 + balls, frame)
+    z = np.where(gap > 0, shell, frame)
+
+    z -= 3.4 * gauss((v - .14) * Hb, 1.6)                                    # cap seam
+    z += 3.0 * (1 - sstep(.13, .15, v)) + 9 * dome(np.hypot(bx, v * Hb * 3.2), R * .16)   # cap + apex lens
+    for k in range(-GORES // 2, GORES // 2):                                 # bolts at the corners of each plate
+        for dv in (.22, .42, .58, .80):
+            for side in (-1, 1):
+                d = np.hypot((phi - (k + .5 + side * .33) * step) * r, (v - dv) * Hb)
+                z += 2.3 * dome(d, 2.8)
+    z += 8 * np.sqrt(np.clip(np.sin(np.pi * np.clip((v - .86) / .2, 0, 1)), 0, 1)) * (.25 + .75 * lobe ** .5) * (v > .86)   # rim lobes
+    z -= 3.2 * gauss((v - .86) * Hb, 1.5)                                    # hinge line of the lobes
+    for k in range(-GORES // 2, GORES // 2 + 1):                             # one hinge pin per lobe
+        z += 3.0 * dome(np.hypot((phi - k * step) * r, (v - .90) * Hb), 3.4)
+    return chrome(np.where(inside, z, np.nan), scale, seed=3)
+
+
+def hub(scale):
+    """150 x 190 units. The machine throat: a bearing collar, a ribbed bellows and a ball joint the arms hang from."""
+    x, y = grid(150, 190, scale)
+    bx = x - 75
+    s = (y - 34) / 100
+    w = 58 * (1 - .42 * np.clip(s, 0, 1)) * (1 + .08 * np.cos(2 * np.pi * (y - 34) / 14))
+    round_ = lambda rad: np.sqrt(np.clip(rad ** 2 - bx ** 2, 0, None))
+    z = np.where((np.abs(bx) < w) & (s > 0) & (s < 1), round_(w) - 3 * gauss(((y - 34) % 14) - 7, 1.4), np.nan)
+    collar = np.where((np.abs(bx) < 68) & (y > 6) & (y < 36), round_(68) - 6 * ((y > 12) & (y < 30)), np.nan)
+    phi = np.arcsin(np.clip(bx / 68, -1, 1))
+    for k in range(-5, 6):                                                   # balls in the collar
+        d = np.hypot((phi - k * np.pi / 11) * 68, y - 21)
+        collar = np.where((d < 7.5) & (np.abs(bx) < 68), round_(68) - 6 + 11 * dome(d, 7.5), collar)
+    d = np.hypot(bx, y - 150)
+    ball = np.where(d < 34, 34 * dome(d, 34) - 2.5 * gauss(d - 22, 1.5) + 4 * dome(d, 8) + 6, np.nan)
+    return chrome(np.fmax(np.fmax(z, collar), ball), scale, seed=5)
+
+
+def link(scale):
+    """18 x 44 units. One tentacle link: a rod with a collar at each end. Chains of these make a tentacle."""
+    x, y = grid(18, 44, scale)
+    bx = x - 9
+    rho = 3.1 + 2.3 * (gauss(y - 9, 3.2) + gauss(y - 35, 3.2)) + .5 * np.cos((y - 22) * .9) * (np.abs(y - 22) < 9)
+    z = np.where((np.abs(bx) < rho) & (y > 3) & (y < 41), np.sqrt(np.clip(rho ** 2 - bx ** 2, 0, None)), np.nan)
+    return chrome(z, scale, seed=7, polish=.25, outline=.45)
+
+
+def joint(scale):
+    """22 x 22 units. A ball joint with a pin through it, drawn between links."""
+    x, y = grid(22, 22, scale)
+    d = np.hypot(x - 11, y - 11)
+    z = np.where(d < 9, 9 * dome(d, 9) - 1.6 * gauss(d - 5.4, .9) + 2.2 * dome(d, 2.6), np.nan)
+    return chrome(z, scale, seed=9, polish=.2, outline=.45)
+
+
+def plate(scale):
+    """96 x 64 units. One arm segment: a curved, scalloped armour plate on a pivot. Overlapping chains make an oral arm."""
+    x, y = grid(96, 64, scale)
+    bx = x - 48
+    top = 8 + 10 * (bx / 44) ** 2
+    bottom = 50 + 6 * np.abs(np.cos(bx * np.pi / 29.3)) ** .7 - 9 * (bx / 44) ** 2
+    inside = (np.abs(bx) < 44) & (y > top) & (y < bottom)
+    t = (y - top) / np.maximum(bottom - top, 1)
+    z = 15 * np.sqrt(np.clip(1 - (bx / 44) ** 2, 0, 1)) * (.55 + .45 * np.sin(np.pi * np.clip(t, 0, 1) ** .8))
+    z += 2.6 * np.sin(bx * .43 + 3 * t) * t                                 # ruffle toward the free edge
+    z -= 3 * gauss(y - top - 9, 1.4) * (np.abs(bx) < 36)                    # seam under the pivot bar
+    d = np.hypot(bx, y - 14)
+    z += 3 * (1 - sstep(8, 9.5, d)) + 4 * dome(d, 4)                        # the pivot bearing
+    return chrome(np.where(inside, z, np.nan), scale, seed=11, polish=.5, outline=.5)
 
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    scale = float(sys.argv[2]) if len(sys.argv) > 2 else 2
-    for i, j in enumerate(JELLIES, 1):
-        im = render(j, scale)
-        im.save(f'{out}/jelly-{i}.png', optimize=True)
-        print(f'jelly-{i}.png', im.size)
+    scale = float(sys.argv[2]) if len(sys.argv) > 2 else 3
+    for name, make, s in (('bell', bell, scale), ('hub', hub, scale), ('link', link, scale * 2), ('joint', joint, scale * 2), ('plate', plate, scale)):
+        im = make(s)
+        im.save(f'{out}/{name}.png', optimize=True)
+        print(f'{name}.png', im.size)
