@@ -19,4 +19,5 @@ In VS Code, install the **Live Server** extension, right-click `index.html`, and
 ## Pieces
 
 - `/` GMDP-549A-01.26FA-1: Castaic Lake motion poster
+- `/2/poster/` one-screen poster for piece 2 (Part A beside Part B)
 - `/2/` GMDP-549A-01.26FA-2: INDEX (P3 Drawing Systems), with the instruction drawing simulator in `/2/simulator/`
