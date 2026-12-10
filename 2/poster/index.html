@@ -138,7 +138,7 @@ const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.i
 function xc(a,b){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>a.r+b.r||d<Math.abs(a.r-b.r)||d==0)return[];const l=(a.r*a.r-b.r*b.r+d*d)/(2*d),h=Math.sqrt(Math.max(0,a.r*a.r-l*l)),mx=a.x+dx*l/d,my=a.y+dy*l/d;return[{x:mx+h*dy/d,y:my-h*dx/d},{x:mx-h*dy/d,y:my+h*dx/d}]}
 const on=p=>p.x>=0&&p.x<=W&&p.y>=0&&p.y<=H;
 function build(s){
- seed=s;const R=rng(seed),j=()=>R()-.5,n=9,ops=[];const mk=(s,o)=>{o.s=s;ops.push(o)};
+ seed=s;const R=rng(seed),j=()=>R()-.5,n=8,ops=[];const mk=(s,o)=>{o.s=s;ops.push(o)};
  const pts=[];for(let i=0;i<n;i++)pts.push({x:5+(i+.15+R()*.7)*(22/n),y:H/2+j()*7});
  pts.forEach(p=>mk(0,{t:'pt',...p}));
  pts.forEach(p=>{p.r=3+R()*5;mk(1,{t:'c',x:p.x,y:p.y,r:p.r,a0:R()*6.28})});
