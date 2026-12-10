@@ -40,7 +40,7 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
 .minis img,.minis svg{position:absolute;inset:0;width:100%;height:100%}
 .minis b{display:block;margin-top:8px;font:600 20px/1 var(--head)}
 /* Part B */
-.steps{right:64px;bottom:40px;width:760px;display:grid;grid-template-columns:repeat(6,1fr);gap:0}
+.steps{right:64px;bottom:40px;width:420px;text-align:right;display:grid;grid-template-columns:repeat(6,1fr);gap:0}
 .steps div{opacity:.32;transition:opacity .6s}
 .steps div.on{opacity:1}
 .steps b{font:600 20px/1 var(--head);margin-right:8px}
@@ -63,16 +63,16 @@ a{color:#000;text-decoration:none;border-bottom:1px solid #000;padding-bottom:3p
   <figure><div class="sheet"><img src="../img/ink-05.png" alt="The channel runs one way"></div><b>05</b></figure>
   <figure><div class="sheet"><img src="../img/ink-06.png" alt="A pool forms at the edge"></div><b>06</b></figure>
  </div>
- <span class="label" id="capA">07 · Ink-ice on paper</span>
+ <span class="label" id="capA" hidden></span>
 
  <div class="word" id="wB"><span class="n">B</span><h2>Instruction</h2></div>
  <div class="steps" id="steps">
-  <div><b>01</b><span class="label">6 points</span></div>
-  <div><b>02</b><span class="label">Circles</span></div>
-  <div><b>03</b><span class="label">Nearest</span></div>
-  <div><b>04</b><span class="label">Crossings</span></div>
-  <div><b>05</b><span class="label">Copies</span></div>
-  <div><b>06</b><span class="label">Press hard</span></div>
+  <div><b>01</b></div>
+  <div><b>02</b></div>
+  <div><b>03</b></div>
+  <div><b>04</b></div>
+  <div><b>05</b></div>
+  <div><b>06</b></div>
  </div>
  <span class="label" id="ver"></span>
 </main>
@@ -89,7 +89,7 @@ addEventListener('resize',place);place();
 {
 const cvA=document.getElementById('melt'),cx=cvA.getContext('2d'),cap=document.getElementById('capA'),minis=document.querySelector('.minis'),figs=[...minis.children];
 const q=new URLSearchParams(location.search),num=(k,d)=>q.has(k)?+q.get(k):d;
-const ZOOM=num('zoom',2.5),TURN=num('turn',34)*Math.PI/180,INK=num('ink',.6);
+const ZOOM=num('zoom',2.5),TURN=num('turn',34)*Math.PI/180,INK=num('ink',.26);
 const NAMES=['Frozen in the cup','Blank sheet','Placed','A channel starts','It runs one way','Pooling','Ink-ice on paper'];
 // seconds: the disc arrives, then 03>04, 04>05, 05>06, 06>07 (drying). 90 s in all, like Part B.
 const T=[0,6,24,44,68,90];
