@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GMDP-549A-01.26FA-2</title>
+<meta name="description" content="INDEX (P3 Drawing Systems): a drawing made by a melting disc of ink-ice, and a six-step instruction drawing with a simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Same language as piece 1 (Castaic poster): bright brushed aluminum, pure black ink,
+   Big Shoulders Display headlines, Inter Tight small text, hairlines and tick rulers. */
+:root{--ink:#000;--mute:rgba(0,0,0,.55);--hair:rgba(0,0,0,.22);
+ --head:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Inter Tight","Helvetica Neue",Arial,sans-serif;--w:1240px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:400 16px/1.55 var(--body);-webkit-font-smoothing:antialiased;
+ background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),
+  linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb);
+ background-color:#eceef0}
+h1,h2,h3,p,ol,ul,figure{margin:0;padding:0}
+img,svg{display:block;width:100%;height:100%}
+a{color:inherit;text-decoration:none;border-bottom:1px solid #000;padding-bottom:2px}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 max(3.3vw,18px)}
+.label{font:600 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.ruler{height:10px;margin-top:22px;background:
+ repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 100px) 0 0/100% 10px no-repeat,
+ repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 1px,transparent 1px 10px) 0 0/100% 5px no-repeat}
+header{padding:clamp(22px,2.6vw,36px) 0 clamp(40px,6vw,84px)}
+header .top{display:flex;justify-content:flex-end;gap:28px;flex-wrap:wrap;float:right;padding-top:10px}
+h1{font:600 clamp(84px,11vw,150px)/.86 var(--head);text-transform:uppercase;letter-spacing:.005em;display:inline-block;border-bottom:2px solid #000;padding:0 28px 12px 0}
+.lede{font:600 clamp(18px,1.7vw,22px)/1.3 var(--body);max-width:36ch;margin-top:26px}
+section{padding:0 0 clamp(64px,9vw,128px)}
+.head{display:grid;grid-template-columns:auto 1fr;gap:clamp(16px,2.6vw,36px);align-items:end;border-bottom:1px solid #000;padding-bottom:14px;margin-bottom:clamp(28px,4vw,52px)}
+.num{font:600 clamp(72px,9vw,128px)/.8 var(--head)}
+h2{font:600 clamp(34px,4.4vw,60px)/.95 var(--head);text-transform:uppercase}
+.head .label{display:block;margin-bottom:10px}
+.cols{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px}
+.cols>.label{padding-top:7px}
+.cols p{max-width:62ch}
+.cols+.cols{margin-top:22px}
+.strong{font-weight:600}
+/* sheets: the paper as a frosted panel with a hairline edge */
+.sheet{position:relative;aspect-ratio:2/3;background:rgba(255,255,255,.55);border:1px solid var(--hair);box-shadow:0 14px 30px -18px rgba(0,0,0,.35)}
+.sheet img{position:absolute;inset:0;object-fit:fill}
+.sheet::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;background:linear-gradient(#000,#000) 4px 0/1px 9px no-repeat,linear-gradient(#000,#000) 0 4px/9px 1px no-repeat;opacity:.35}
+.seq{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(8px,1.3vw,18px);margin-top:clamp(36px,5vw,64px)}
+figcaption{margin-top:12px;display:flex;align-items:baseline;gap:8px;font:600 11px/1.3 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+figcaption b{font:600 22px/1 var(--head);letter-spacing:0;color:#000}
+.cup{background:none;border:0;box-shadow:none}.cup::after{display:none}
+.final{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,5vw,72px);align-items:end;margin-top:clamp(48px,7vw,96px)}
+.final .big{font:600 clamp(30px,3.6vw,50px)/1 var(--head);text-transform:uppercase;margin:14px 0 18px;max-width:14ch}
+.final p{max-width:40ch}
+.final figure{max-width:560px;justify-self:end;width:100%}
+ol.steps{list-style:none;counter-reset:s;border-bottom:1px solid var(--hair)}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:64px 1fr;align-items:baseline;padding:14px 0;border-top:1px solid var(--hair);font:600 clamp(17px,1.6vw,20px)/1.35 var(--body)}
+ol.steps li::before{content:"0" counter(s);font:600 30px/1 var(--head)}
+.ideas{color:var(--mute);font-size:14px}
+.sim{margin-top:clamp(40px,6vw,72px)}
+.sim iframe{width:100%;height:1010px;border:1px solid var(--hair);display:block;background:transparent}
+.sim .bar{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+footer{border-top:1px solid #000;padding:18px 0 48px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:760px){
+ header .top{float:none;justify-content:space-between;padding:0 0 26px}
+ .cols,.final{grid-template-columns:1fr;gap:8px}
+ .seq{grid-template-columns:repeat(3,1fr);row-gap:26px}
+ .sim iframe{height:1560px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+ <div class="top"><span class="label">GMDP-549A-01.26FA-2</span><span class="label">P3 Drawing Systems</span><a class="label" href="poster/index.html" style="color:#000">Poster</a></div>
+ <h1>Index</h1>
+ <div class="ruler" aria-hidden="true"></div>
+ <p class="lede">One drawing made by melting ice. One made by following instructions.</p>
+</header>
+
+<section id="a">
+ <div class="head"><span class="num">A</span><div><span class="label">Part A · Index drawing</span><h2>Ink-ice, left to melt</h2></div></div>
+ <div class="cols"><span class="label">Process</span><p>I mixed tube watercolor into water and froze it in a cup, which made a hockey-puck-shaped disc of dark ink-ice. I set the disc in the middle of a sheet of watercolor paper and let it melt on its own.</p></div>
+ <div class="cols"><span class="label">Result</span><p>The melt began as a dark puddle under the puck. It then ran off in one direction, through a thin channel, and pooled into a large blue-green shape near the top edge. The pigment separated as it went, leaving a yellow-green base and a teal-blue pool with granulated, cell-like texture.</p></div>
+
+ <div class="seq">
+  <figure><div class="sheet cup"><svg viewBox="0 0 200 300" role="img" aria-label="Frozen disc of ink at the bottom of a cup, seen from above" fill="none" stroke="#000"><circle cx="100" cy="150" r="96" stroke-width=".6"/><circle cx="100" cy="150" r="88" stroke-width=".3" opacity=".6"/><circle cx="100" cy="150" r="70" stroke-width=".3" opacity=".45"/><circle cx="100" cy="150" r="54" stroke-width=".3" opacity=".45"/><circle cx="100" cy="150" r="41" stroke-width=".4" opacity=".7"/><circle cx="100" cy="150" r="33" fill="#000" stroke="none"/></svg></div><figcaption><b>01</b>Frozen in the cup</figcaption></figure>
+  <figure><div class="sheet" role="img" aria-label="Blank sheet of watercolor paper"></div><figcaption><b>02</b>Blank sheet</figcaption></figure>
+  <figure><div class="sheet"><img src="img/ink-03.png" alt="Black disc in the center of the sheet"></div><figcaption><b>03</b>Puck in the center</figcaption></figure>
+  <figure><div class="sheet"><img src="img/ink-04.png" alt="Puddle with a short channel running up and to the right"></div><figcaption><b>04</b>A channel starts</figcaption></figure>
+  <figure><div class="sheet"><img src="img/ink-05.png" alt="The channel longer, ending in a small bead"></div><figcaption><b>05</b>It runs one way</figcaption></figure>
+  <figure><div class="sheet"><img src="img/ink-06.png" alt="A large pool formed near the top edge of the sheet"></div><figcaption><b>06</b>Pooling at the edge</figcaption></figure>
+ </div>
+
+ <div class="final">
+  <div><span class="label">Why it is an index</span><p class="big">Nobody drew it. The process did.</p><p>The drawing is a direct physical trace of the ice's whole life. Its shape records the melting time, the paper's tilt and buckling, and the way the water carried the pigment.</p></div>
+  <figure><div class="sheet"><img src="img/ink-07.png" alt="Final dried drawing: a rounded base joined by a thin channel to a large granulated pool near the top right edge"></div><figcaption><b>07</b>Dried drawing · watercolor on paper</figcaption></figure>
+ </div>
+
+ <div class="cols" style="margin-top:clamp(40px,6vw,72px)"><span class="label">Not used</span><p class="ideas">Everyday-device drawings (toothbrush, metronome, microwave hot spots, phone on vibrate, sewing machine holes, speaker vibrations). Small drawing machines (pendulum harmonograph, toothbrush bot, balloon jet). A melting ice pen on a turntable.</p></div>
+</section>
+
+<section id="b">
+ <div class="head"><span class="num">B</span><div><span class="label">Part B · Instruction drawing</span><h2>Instruction</h2></div></div>
+ <div class="cols"><span class="label">Brief</span><p>Write 3 to 7 simple steps that classmates follow in class on 18" × 24" paper with my materials: pencil, ruler, compass. References: Sol LeWitt, Yoko Ono, and "instruction &gt;&gt; prompt".</p></div>
+ <div class="cols"><span class="label">Final instructions</span>
+  <ol class="steps">
+   <li>Mark 6 points in a loose band across the middle of the paper.</li>
+   <li>With the compass, draw a light circle around each point, any size from 3" to 8".</li>
+   <li>With the ruler, connect each point to its two nearest points with a dark line.</li>
+   <li>From each point, draw dark lines to every place where its circle crosses another circle.</li>
+   <li>Inside any 2 of the shapes you made, draw a smaller copy of that shape.</li>
+   <li>Leave the circles light. Press hard on the straight lines.</li>
+  </ol>
+ </div>
+ <div class="cols"><span class="label">Notes</span><p>If step 4 makes too many lines (about 40 in testing), change it to "only where three circles nearly meet" (about 20). The 3" to 8" was read as radius, so say "radius" in step 2 if classmates might measure across.</p></div>
+ <div class="cols"><span class="label">Not used</span><p class="ideas">Breath lines, pass the paper, dice grid, circles that avoid each other, tape and erase, human loop algorithm, if/else, bug in the code, prompt drawing, "Untitled (Reach)", and a LeWitt-style 3" grid with four mark options.</p></div>
+
+ <div class="sim">
+  <div class="bar"><span class="label">Simulator · new classmate versions, step by step</span><a class="label" href="simulator/index.html" style="color:#000">Open full screen</a></div>
+  <iframe src="simulator/index.html" title="Instruction drawing simulator" loading="lazy"></iframe>
+ </div>
+</section>
+
+<footer><span class="label">Index · P3 Drawing Systems</span><span class="label">GMDP-549A-01.26FA-2</span></footer>
+</div>
+</body>
+</html>

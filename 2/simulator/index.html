@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instruction drawing simulator</title>
+<meta name="claude:search" content="An interactive simulator for a six-step Sol LeWitt style drawing instruction: points, light compass circles, dark ruled lines to circle crossings and small nested shapes on an 18 by 24 inch sheet. Each press makes a new random version, and the steps can be played one at a time in a pencil-on-paper look. Sliders change the number of points, circle sizes and the crossing rule, with live line counts.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet studio, a drafting table after class.
+   IDEA: the 18x24 sheet itself, being drawn on by an invisible classmate following the card.
+   PICTURE: the full sheet in graphite, animated step by step.
+   COLOUR and TYPE: brushed aluminum, frosted sheet, black ink; Big Shoulders Display and Inter Tight (matches the Castaic poster).
+   LAYOUT: sheet large on the left, the instruction card and controls on the right; stacked on phones. */
+:root{color-scheme:light;--bg:#eceef0;--ink:#000;--mute:rgba(0,0,0,.6);--card:rgba(255,255,255,.6);--line:rgba(0,0,0,.2);--acc:#000;--accInk:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb) #eceef0}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px);max-width:1400px;margin:0 auto}
+h1{font:600 clamp(34px,4.4vw,56px)/.95 "Big Shoulders Display",sans-serif;text-transform:uppercase;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 22px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:clamp(16px,2.4vw,32px);align-items:start}
+.sheet{position:relative;aspect-ratio:24/18;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.22);box-shadow:0 14px 30px -18px rgba(0,0,0,.35)}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:0;padding:18px}
+.card+.card{margin-top:14px}
+h2{font:600 11px/1 "Inter Tight",sans-serif;letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px}
+ol{margin:0;padding:0;list-style:none;counter-reset:s}
+ol li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px;border-radius:5px;cursor:pointer;color:var(--mute);transition:background .2s,color .2s}
+ol li::before{content:counter(s);font-weight:800;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;border:1px solid var(--line)}
+ol li.done{color:var(--ink)}
+ol li.now{background:var(--acc);color:var(--accInk)}ol li.now::before{border-color:var(--accInk)}
+ol li .n{display:block;font-size:13px;opacity:.8}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:0;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,li:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+label{display:block;font-size:14px;margin-top:12px}
+label b{float:right;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:#000}
+select{width:100%;margin-top:4px;background:var(--card)}
+.stats{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px}
+.stats span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.warn{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:5px;border:1px solid #000}
+.warn:empty{display:none}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){ol li{transition:none}}
+</style></head><body>
+<div class="band">
+<h1>Instruction drawing simulator</h1>
+<p class="sub">Each new drawing is one classmate following the six steps on an 18" × 24" sheet. Play it to watch the steps in order, or change the sliders to test how the instruction behaves.</p>
+<div class="grid">
+<div>
+<div class="sheet" id="sheet"><canvas id="cv" aria-label="Simulated pencil drawing"></canvas></div>
+<div class="cap"><span id="seedTxt"></span><span>24" × 18", landscape</span></div>
+</div>
+<div>
+<div class="card">
+<h2>The instructions</h2>
+<ol id="steps"></ol>
+<div class="btns">
+<button class="pri" id="bNew">New drawing</button>
+<button id="bPlay">Play steps</button>
+<button id="bNext">Next step</button>
+<button id="bAll">Finished</button>
+</div>
+</div>
+<div class="card">
+<h2>Test changes</h2>
+<label for="sN">Points in step 1 <b id="vN"></b></label><input type="range" id="sN" min="3" max="12" value="6">
+<label for="sMin">Smallest circle radius <b id="vMin"></b></label><input type="range" id="sMin" min="1" max="10" step="0.5" value="3">
+<label for="sMax">Largest circle radius <b id="vMax"></b></label><input type="range" id="sMax" min="1" max="10" step="0.5" value="8">
+<label for="sNest">Nested copies in step 5 <b id="vNest"></b></label><input type="range" id="sNest" min="0" max="6" value="2">
+<label for="mode">Step 4 rule</label>
+<select id="mode"><option value="all">Every place its circle crosses another</option><option value="three">Only where three circles nearly meet</option></select>
+<label for="sSpd">Drawing speed <b id="vSpd"></b></label><input type="range" id="sSpd" min="1" max="5" value="3">
+</div>
+<div class="card">
+<h2>What this version made</h2>
+<div class="stats" id="stats"></div>
+<div class="warn" id="warn"></div>
+</div>
+</div>
+</div>
+</div>
+<script>
+{
+const W=24,H=18,$=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),sheet=$('sheet');
+let seed=(Math.random()*1e9)|0,ops=[],steps=[],cur=6,prog=1,playing=false,last=0,scale=1,info={};
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const P=()=>({n:+$('sN').value,rmin:Math.min(+$('sMin').value,+$('sMax').value),rmax:Math.max(+$('sMin').value,+$('sMax').value),nest:+$('sNest').value,mode:$('mode').value,spd:+$('sSpd').value});
+const inch=v=>(v%1?v.toFixed(1):v)+'"';
+function texts(p){return[
+`Mark ${p.n} points in a loose band across the middle of the paper.`,
+`With the compass, draw a light circle around each point, any size from ${inch(p.rmin)} to ${inch(p.rmax)}.`,
+`With the ruler, connect each point to its two nearest points with a dark line.`,
+p.mode=='all'?`From each point, draw dark lines to every place where its circle crosses another circle.`:`From each point, draw dark lines to places where its circle crosses another, only where three circles nearly meet.`,
+`Inside any ${p.nest} of the shapes you made, draw a smaller copy of that shape.`,
+`Leave the circles light. Press hard on the straight lines.`]}
+function xc(a,b){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>a.r+b.r||d<Math.abs(a.r-b.r)||d==0)return[];const l=(a.r*a.r-b.r*b.r+d*d)/(2*d),h=Math.sqrt(Math.max(0,a.r*a.r-l*l)),mx=a.x+dx*l/d,my=a.y+dy*l/d;return[{x:mx+h*dy/d,y:my-h*dx/d},{x:mx-h*dy/d,y:my+h*dx/d}]}
+const onSheet=q=>q.x>=0&&q.x<=W&&q.y>=0&&q.y<=H;
+function build(){
+const p=P(),R=rng(seed),j=()=>(R()-.5);ops=[];
+const mk=(step,o)=>{o.step=step;o.jit=[0,1,2].map(()=>({a:j()*.025,b:j()*.025,o:j()*.03}));ops.push(o)};
+// step 1: points spread across a band
+const pts=[];for(let i=0;i<p.n;i++){const x=3+(i+.15+R()*.7)*(18/p.n),y=H/2+j()*6.4;pts.push({x,y})}
+pts.forEach(q=>mk(0,{t:'pt',...q}));
+// step 2: circles
+pts.forEach(q=>{q.r=p.rmin+R()*(p.rmax-p.rmin);mk(1,{t:'c',x:q.x,y:q.y,r:q.r,a0:R()*6.28})});
+// step 3: two nearest
+const E=new Set,ends=pts.map(()=>[]);let n3=0;
+pts.forEach((q,i)=>{pts.map((o,k)=>({k,d:Math.hypot(o.x-q.x,o.y-q.y)})).filter(o=>o.k!=i).sort((a,b)=>a.d-b.d).slice(0,2).forEach(({k})=>{const key=Math.min(i,k)+'-'+Math.max(i,k);ends[i].push(pts[k]);ends[k].push(q);if(!E.has(key)){E.add(key);n3++;mk(2,{t:'l',a:q,b:pts[k]})}})});
+// step 4: to circle crossings
+let n4=0,off=0;
+pts.forEach((q,i)=>pts.forEach((o,k)=>{if(k==i)return;xc(q,o).forEach(x=>{if(p.mode=='three'&&!pts.some((m,l)=>l!=i&&l!=k&&Math.abs(Math.hypot(x.x-m.x,x.y-m.y)-m.r)<.45))return;n4++;if(!onSheet(x))off++;ends[i].push(x);mk(3,{t:'l',a:q,b:x})})}));
+// step 5: shapes = fans around each point
+const tris=[];pts.forEach((q,i)=>{const e=ends[i].filter(onSheet).map(x=>({...x,an:Math.atan2(x.y-q.y,x.x-q.x)})).sort((a,b)=>a.an-b.an);for(let m=0;m<e.length-1;m++){const a=e[m],b=e[m+1],ar=Math.abs((a.x-q.x)*(b.y-q.y)-(b.x-q.x)*(a.y-q.y))/2;if(b.an-a.an<2.4&&ar>1.2)tris.push([q,a,b])}});
+for(let m=tris.length-1;m>0;m--){const k=(R()*(m+1))|0;[tris[m],tris[k]]=[tris[k],tris[m]]}
+const picks=tris.slice(0,p.nest);picks.forEach(T=>{const c={x:(T[0].x+T[1].x+T[2].x)/3,y:(T[0].y+T[1].y+T[2].y)/3},s=.4+R()*.2,v=T.map(q=>({x:c.x+(q.x-c.x)*s,y:c.y+(q.y-c.y)*s}));for(let m=0;m<3;m++)mk(4,{t:'l',a:v[m],b:v[(m+1)%3],thin:1})});
+// step 6: press hard on every straight line
+ops.filter(o=>o.t=='l').forEach(o=>{const jt=o.jit;mk(5,{t:'l',a:o.a,b:o.b,hard:1});ops[ops.length-1].jit=[jt[0],jt[1],jt[0]]});
+steps=[0,1,2,3,4,5].map(s=>ops.filter(o=>o.step==s));
+info={p,n3,n4,off,nest:picks.length,tris:tris.length};
+renderSteps();stats();
+}
+function renderSteps(){const t=texts(info.p),c=[`${info.p.n} points`,`${info.p.n} circles`,`${info.n3} lines`,`${info.n4} lines`,`${info.nest} copies`,`${info.n3+info.n4+info.nest*3} lines pressed`];
+$('steps').innerHTML=t.map((s,i)=>`<li tabindex="0" data-i="${i}" class="${i<cur||(i==cur&&prog>=1)?'done':''} ${i==cur&&prog<1?'now':''}"><span>${s}<span class="n">${c[i]}</span></span></li>`).join('')}
+function stats(){const i=info,tot=i.n3+i.n4+i.nest*3;
+$('stats').innerHTML=[['Dark lines, step 3',i.n3],['Dark lines, step 4',i.n4],['…of which run off the sheet',i.off],['Shapes to choose from in step 5',i.tris],['Dark lines in total',tot]].map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('');
+const per=i.n4/i.p.n;$('warn').textContent=per>7?`Step 4 makes about ${per.toFixed(0)} lines per point here. Your test sheet has around 3 to 5, so this may read as too busy. Try the "three circles" rule or smaller circles.`:(i.n4==0?'Step 4 drew nothing here. The circles may be too small to cross, or the three-circle rule is too strict.':'');
+$('seedTxt').textContent='Version '+seed.toString(36).toUpperCase()}
+// drawing
+function size(){const r=sheet.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;scale=cv.width/W;draw()}
+const ro=new ResizeObserver(size);ro.observe(sheet);
+const X=v=>v*scale;
+function stroke(o,t){const pass=o.hard?3:2,s=scale/40;
+for(let k=0;k<pass;k++){const q=o.jit[k];ctx.beginPath();
+if(o.t=='c'){ctx.lineWidth=Math.max(.6,s*.9);ctx.strokeStyle=`rgba(70,70,72,${k?.10:.22})`;ctx.arc(X(o.x),X(o.y),X(o.r+q.o*.5),o.a0,o.a0+6.2832*t)}
+else{const ax=o.a.x+q.a,ay=o.a.y+q.b,bx=o.b.x-q.b,by=o.b.y+q.a;ctx.lineWidth=Math.max(.7,s*(o.hard?1.5:o.thin?1:1.1));ctx.strokeStyle=o.hard?`rgba(28,28,30,${k?.35:.55})`:`rgba(45,45,48,${k?.3:.6})`;ctx.moveTo(X(ax),X(ay));ctx.lineTo(X(ax+(bx-ax)*t),X(ay+(by-ay)*t))}
+ctx.stroke()}}
+function dot(o,t){ctx.fillStyle=`rgba(30,30,32,${.85*t})`;ctx.beginPath();ctx.arc(X(o.x),X(o.y),Math.max(1.6,scale*.07),0,6.2832);ctx.fill()}
+function draw(){ctx.clearRect(0,0,cv.width,cv.height);
+// paper tooth
+const R=rng(7);ctx.fillStyle='rgba(0,0,0,.025)';for(let i=0;i<900;i++)ctx.fillRect(R()*cv.width,R()*cv.height,1.2,1.2);
+for(let s=0;s<=cur&&s<6;s++){const L=steps[s];if(!L)continue;const done=s<cur?L.length:L.length*prog;
+L.forEach((o,i)=>{const t=Math.max(0,Math.min(1,done-i));if(t<=0)return;o.t=='pt'?dot(o,t):stroke(o,t)})}}
+function frame(ts){if(!playing)return;const dt=Math.min(60,ts-(last||ts));last=ts;const L=steps[cur].length||1,spd=[0,.5,1,2,4,9][+$('sSpd').value];
+prog+=dt/1000*spd*Math.max(1.2,Math.sqrt(L)*1.4)/L;
+if(prog>=1){prog=1;if(auto&&cur<5){cur++;prog=0;pause=500}else{playing=false;renderSteps();$('bPlay').textContent='Play steps';draw();return}renderSteps()}
+if(pause>0){pause-=dt;prog=0}
+draw();requestAnimationFrame(frame)}
+let auto=false,pause=0;
+function go(from,a){cur=from;prog=0;auto=a;playing=true;last=0;pause=a&&from==0?300:0;$('bPlay').textContent=a?'Pause':'Play steps';renderSteps();requestAnimationFrame(frame)}
+$('bPlay').onclick=()=>{if(playing&&auto){playing=false;$('bPlay').textContent='Resume';return}if(!playing&&$('bPlay').textContent=='Resume'){auto=true;playing=true;last=0;$('bPlay').textContent='Pause';requestAnimationFrame(frame);return}go(0,true)};
+$('bNext').onclick=()=>{if(playing){playing=false}if(cur>=5&&prog>=1){cur=0;prog=0;go(0,false);return}if(prog>=1)go(cur+1,false);else go(cur,false)};
+$('bAll').onclick=()=>{playing=false;cur=5;prog=1;$('bPlay').textContent='Play steps';renderSteps();draw()};
+$('bNew').onclick=()=>{seed=(Math.random()*1e9)|0;build();go(0,true)};
+$('steps').onclick=e=>{const li=e.target.closest('li');if(!li)return;playing=false;cur=+li.dataset.i;prog=1;$('bPlay').textContent='Play steps';renderSteps();draw()};
+$('steps').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();e.target.click()}};
+const lab=()=>{const p=P();$('vN').textContent=p.n;$('vMin').textContent=inch(+$('sMin').value);$('vMax').textContent=inch(+$('sMax').value);$('vNest').textContent=p.nest;$('vSpd').textContent=['','slow','calm','steady','quick','fast'][p.spd]};
+['sN','sMin','sMax','sNest','mode'].forEach(id=>$(id).addEventListener('input',()=>{lab();playing=false;build();cur=5;prog=1;$('bPlay').textContent='Play steps';renderSteps();draw()}));
+$('sSpd').addEventListener('input',lab);
+lab();build();
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){cur=5;prog=1;renderSteps();draw()}else go(0,true);
+}
+</script>
+</body></html>
