@@ -1,23 +1,26 @@
 # GMDP-549A-01.26FA
-Archive of GMDP-549A-01.26FA Work
+Archive of GMDP-549A-01.26FA work. Live site: https://twangd.github.io/GMDP-549A-01.26FA/
 
-## Castaic Lake · A Lake in Pieces
+## Layout
 
-An interactive motion poster of Castaic Lake, California, by Tian (GMDP-549A-01.26FA).
+| Folder | What it is | Live link |
+| --- | --- | --- |
+| `/` (`index.html`) | Placeholder for the landing page, links to the projects | https://twangd.github.io/GMDP-549A-01.26FA/ |
+| `project-1/` | GMDP-549A-01.26FA Project 1: Castaic Lake motion poster | https://twangd.github.io/GMDP-549A-01.26FA/project-1/ |
+| `project-3/` | GMDP-549A-01.26FA Project 3: INDEX / INSTRUCTION poster (P3 Drawing Systems) | https://twangd.github.io/GMDP-549A-01.26FA/project-3/ |
+| `tools/` | Scripts that generated Project 3's graphics from the photos | |
 
-Live site: https://twangd.github.io/GMDP-549A-01.26FA/
+### project-1/
+- `index.html`: the poster page, including all styles
+- `js/`: map data (`map-data.js`), drawing code and the poster animation (`poster.js`)
+- `assets/`: terrain and depth data (JSON)
 
-### Files
-- `index.html` — the page, including all styles (the `<style>` block at the top)
-- `js/` — map data (`map-data.js`), drawing code and the poster animation (`poster.js`)
-- `assets/` — terrain and depth data (JSON)
+### project-3/
+- `index.html`: the poster (Index melt over the Instruction drawing)
+- `img/`, `melt/`: ink graphics and key frames made from the Part A photos
+- `process/`: documentation page with the write-up for Part A and Part B
+- `simulator/`: the instruction drawing simulator
 
 ### Preview locally
-The page loads its data with `fetch`, so open it through a local server rather than by double-clicking.
-In VS Code, install the **Live Server** extension, right-click `index.html`, and choose **Open with Live Server**.
-
-## Pieces
-
-- `/` GMDP-549A-01.26FA-1: Castaic Lake motion poster
-- `/2/poster/` one-screen poster for piece 2 (Part A beside Part B)
-- `/2/` GMDP-549A-01.26FA-2: INDEX (P3 Drawing Systems), with the instruction drawing simulator in `/2/simulator/`
+The pages load data with `fetch`, so open them through a local server and not by double-clicking.
+In VS Code, install the **Live Server** extension, right-click an `index.html`, and choose **Open with Live Server**.
