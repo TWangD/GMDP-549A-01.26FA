@@ -7,7 +7,7 @@ Archive of GMDP-549A-01.26FA work. Live site: https://twangd.github.io/GMDP-549A
 | --- | --- | --- |
 | `/` (`index.html`) | Placeholder landing page: a card per project (thumbnails in `thumbs/`) | https://twangd.github.io/GMDP-549A-01.26FA/ |
 | `project-1/` | GMDP-549A-01.26FA Project 1: Castaic Lake motion poster | https://twangd.github.io/GMDP-549A-01.26FA/project-1/ |
-| `project-2/` | GMDP-549A-01.26FA Project 2: cyborg blue whale (2D graphic, to become 3D later) | https://twangd.github.io/GMDP-549A-01.26FA/project-2/ |
+| `project-2/` | GMDP-549A-01.26FA Project 2: cyborg blue whale in chrome (2D graphic, to become 3D later) | https://twangd.github.io/GMDP-549A-01.26FA/project-2/ |
 | `project-3/` | GMDP-549A-01.26FA Project 3: INDEX / INSTRUCTION poster (P3 Drawing Systems) | https://twangd.github.io/GMDP-549A-01.26FA/project-3/ |
 | `tools/` | Scripts that generated the graphics for Projects 2 and 3 | |
 
@@ -19,7 +19,7 @@ Archive of GMDP-549A-01.26FA work. Live site: https://twangd.github.io/GMDP-549A
 ### project-2/
 - `index.html`: the sheet (whale image and title word)
 - `css/whale.css`: all styles
-- `img/whale.svg`: the whale drawing, written by `tools/project2_whale.py`. Edit the script and run `python tools/project2_whale.py project-2/img/whale.svg`, or edit the SVG directly in Figma or Illustrator (its parts are named groups).
+- `img/whale.png`: the whale, rendered by `tools/project2_chrome_whale.py` (needs Python with numpy and Pillow). Run `python tools/project2_chrome_whale.py project-2/img/whale.png` after editing the shape tables or the light bands at the top of the script.
 
 ### project-3/
 - `index.html`: the poster (Index melt over the Instruction drawing)
