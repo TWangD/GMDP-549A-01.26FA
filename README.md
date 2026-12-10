@@ -7,7 +7,7 @@ Archive of GMDP-549A-01.26FA work. Live site: https://twangd.github.io/GMDP-549A
 | --- | --- | --- |
 | `/` (`index.html`) | Placeholder landing page: a card per project (thumbnails in `thumbs/`) | https://twangd.github.io/GMDP-549A-01.26FA/ |
 | `project-1/` | GMDP-549A-01.26FA Project 1: Castaic Lake motion poster | https://twangd.github.io/GMDP-549A-01.26FA/project-1/ |
-| `project-2/` | GMDP-549A-01.26FA Project 2: Portrait in the Cyber Space (animated portrait with chat windows, demo only) | https://twangd.github.io/GMDP-549A-01.26FA/project-2/ |
+| `project-2/` | GMDP-549A-01.26FA Project 2: cyborg blue whale (2D graphic, to become 3D later) | https://twangd.github.io/GMDP-549A-01.26FA/project-2/ |
 | `project-3/` | GMDP-549A-01.26FA Project 3: INDEX / INSTRUCTION poster (P3 Drawing Systems) | https://twangd.github.io/GMDP-549A-01.26FA/project-3/ |
 | `tools/` | Scripts that generated the graphics for Projects 2 and 3 | |
 
@@ -17,11 +17,9 @@ Archive of GMDP-549A-01.26FA work. Live site: https://twangd.github.io/GMDP-549A
 - `assets/`: terrain and depth data (JSON)
 
 ### project-2/
-- `index.html`: the page markup (stage, the two chat windows)
-- `css/portrait.css`: all styles
-- `js/scene.js`: the animated scene (water and lens effects, orbit lines, baitfish that follow the pointer)
-- `js/chat.js`: the chat windows (demo only, nothing is sent)
-- `img/`: `portrait-ink.png` (background artwork as black ink) and `baitfish-ink.png` (fish sprite), made from the colour originals with `tools/project2_ink.py`
+- `index.html`: the sheet (whale image and title word)
+- `css/whale.css`: all styles
+- `img/whale.svg`: the whale drawing, written by `tools/project2_whale.py`. Edit the script and run `python tools/project2_whale.py project-2/img/whale.svg`, or edit the SVG directly in Figma or Illustrator (its parts are named groups).
 
 ### project-3/
 - `index.html`: the poster (Index melt over the Instruction drawing)
