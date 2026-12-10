@@ -3,27 +3,26 @@
 <title>Instruction drawing simulator</title>
 <meta name="claude:search" content="An interactive simulator for a six-step Sol LeWitt style drawing instruction: points, light compass circles, dark ruled lines to circle crossings and small nested shapes on an 18 by 24 inch sheet. Each press makes a new random version, and the steps can be played one at a time in a pencil-on-paper look. Sliders change the number of points, circle sizes and the crossing rule, with live line counts.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet studio, a drafting table after class.
    IDEA: the 18x24 sheet itself, being drawn on by an invisible classmate following the card.
    PICTURE: the full sheet in graphite, animated step by step.
-   COLOUR and TYPE: warm stone table, off-white paper, graphite ink, one pencil-yellow accent; Archivo.
+   COLOUR and TYPE: brushed aluminum, frosted sheet, black ink; Big Shoulders Display and Inter Tight (matches the Castaic poster).
    LAYOUT: sheet large on the left, the instruction card and controls on the right; stacked on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#d8d4cb,#1c1b19);--ink:light-dark(#1d1c1a,#ecebe6);--mute:light-dark(#5d5a53,#a29f97);--card:light-dark(#efece5,#262522);--line:light-dark(#bdb8ad,#3b3934);--acc:#f2c230;--accInk:#1d1c1a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#eceef0;--ink:#000;--mute:rgba(0,0,0,.6);--card:rgba(255,255,255,.6);--line:rgba(0,0,0,.2);--acc:#000;--accInk:#fff}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb) #eceef0}
 .band{padding:clamp(20px,3vw,44px) max(4vw,16px);max-width:1400px;margin:0 auto}
-h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h1{font:600 clamp(34px,4.4vw,56px)/.95 "Big Shoulders Display",sans-serif;text-transform:uppercase;margin:0 0 10px}
 .sub{color:var(--mute);margin:0 0 22px;max-width:70ch}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:clamp(16px,2.4vw,32px);align-items:start}
-.sheet{position:relative;aspect-ratio:24/18;background:#f7f5ef;box-shadow:0 1px 0 #fff8 inset,0 18px 40px -18px #0006,0 2px 6px #0002}
+.sheet{position:relative;aspect-ratio:24/18;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.22);box-shadow:0 14px 30px -18px rgba(0,0,0,.35)}
 .sheet canvas{position:absolute;inset:0;width:100%;height:100%}
 .cap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-top:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:0;padding:18px}
 .card+.card{margin-top:14px}
-h2{font-size:17px;margin:0 0 10px;font-weight:800}
+h2{font:600 11px/1 "Inter Tight",sans-serif;letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px}
 ol{margin:0;padding:0;list-style:none;counter-reset:s}
 ol li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:8px;border-radius:5px;cursor:pointer;color:var(--mute);transition:background .2s,color .2s}
 ol li::before{content:counter(s);font-weight:800;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;border:1px solid var(--line)}
@@ -31,16 +30,16 @@ ol li.done{color:var(--ink)}
 ol li.now{background:var(--acc);color:var(--accInk)}ol li.now::before{border-color:var(--accInk)}
 ol li .n{display:block;font-size:13px;opacity:.8}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:0;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
 button:focus-visible,select:focus-visible,input:focus-visible,li:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 label{display:block;font-size:14px;margin-top:12px}
 label b{float:right;font-weight:600}
-input[type=range]{width:100%;height:32px;accent-color:#b88a00}
+input[type=range]{width:100%;height:32px;accent-color:#000}
 select{width:100%;margin-top:4px;background:var(--card)}
 .stats{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px}
 .stats span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.warn{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:5px;background:light-dark(#f6e3a8,#4a3d12)}
+.warn{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:5px;border:1px solid #000}
 .warn:empty{display:none}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){ol li{transition:none}}
