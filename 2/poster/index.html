@@ -158,8 +158,8 @@ function draw(t){ // t: seconds into the run
  const press=Math.max(0,Math.min(1,(t-START[5])/DUR[5]));
  steps.forEach((L,s)=>{const f=ease(Math.max(0,Math.min(1,(t-START[s])/DUR[s])))*L.length;L.forEach((o,i)=>{const u=Math.max(0,Math.min(1,f-i));if(u<=0)return;ctx.beginPath();
   if(o.t=='pt'){ctx.fillStyle='#000';ctx.arc(X(o.x),X(o.y),3.4*d*u,0,6.2832);ctx.fill();return}
-  if(o.t=='c'){ctx.lineWidth=.7*d;ctx.strokeStyle='rgba(0,0,0,.26)';ctx.arc(X(o.x),X(o.y),X(o.r),o.a0,o.a0+6.2832*u)}
-  else{ctx.lineWidth=(.8+.55*press)*d;ctx.strokeStyle=`rgba(0,0,0,${.5+.5*press})`;ctx.moveTo(X(o.a.x),X(o.a.y));ctx.lineTo(X(o.a.x+(o.b.x-o.a.x)*u),X(o.a.y+(o.b.y-o.a.y)*u))}
+  if(o.t=='c'){ctx.lineWidth=.735*d;ctx.strokeStyle='rgba(0,0,0,.26)';ctx.arc(X(o.x),X(o.y),X(o.r),o.a0,o.a0+6.2832*u)}
+  else{ctx.lineWidth=(.88+.605*press)*d;ctx.strokeStyle=`rgba(0,0,0,${.5+.5*press})`;ctx.moveTo(X(o.a.x),X(o.a.y));ctx.lineTo(X(o.a.x+(o.b.x-o.a.x)*u),X(o.a.y+(o.b.y-o.a.y)*u))}
   ctx.stroke()})});
  ctx.globalAlpha=1;
  if(window.meltAt)meltAt(t);
