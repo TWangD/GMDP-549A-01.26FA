@@ -5,7 +5,7 @@ Archive of GMDP-549A-01.26FA work. Live site: https://twangd.github.io/GMDP-549A
 
 | Folder | What it is | Live link |
 | --- | --- | --- |
-| `/` (`index.html`) | Placeholder for the landing page, links to the projects | https://twangd.github.io/GMDP-549A-01.26FA/ |
+| `/` (`index.html`) | Placeholder landing page: a card per project (thumbnails in `thumbs/`) | https://twangd.github.io/GMDP-549A-01.26FA/ |
 | `project-1/` | GMDP-549A-01.26FA Project 1: Castaic Lake motion poster | https://twangd.github.io/GMDP-549A-01.26FA/project-1/ |
 | `project-3/` | GMDP-549A-01.26FA Project 3: INDEX / INSTRUCTION poster (P3 Drawing Systems) | https://twangd.github.io/GMDP-549A-01.26FA/project-3/ |
 | `tools/` | Scripts that generated Project 3's graphics from the photos | |
