@@ -12,14 +12,18 @@
 /* Placeholder landing page: one card per project, in the posters' language (aluminum, black, hairlines). */
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
+html{overflow-x:clip}
 body{color:#000;font:400 16px/1.4 "Inter Tight","Helvetica Neue",Arial,sans-serif;padding:clamp(24px,4vw,64px);min-height:100vh;
  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3px,rgba(0,0,0,.022) 3px 4px,transparent 4px 7px),linear-gradient(115deg,#fff,#e9ebed 30%,#fff 50%,#e2e4e6 72%,#fafbfb) #eceef0}
 h1{margin:0;font:600 clamp(44px,7.4vw,112px)/.88 "Big Shoulders Display","Arial Narrow",sans-serif;letter-spacing:.005em;text-transform:uppercase}
 .bar{height:2.5px;background:#000;margin:clamp(14px,1.6vw,22px) 0 clamp(20px,3vw,44px)}
-/* The whale: full width between the title and the cards. Made by tools/chrome_whale.py. */
-.hero{margin:0 0 clamp(28px,4vw,56px)}
-.hero img{display:block;width:100%;height:auto;animation:swim 9s ease-in-out infinite}
-@keyframes swim{0%,100%{transform:translateY(-1.2%) rotate(-.3deg)}50%{transform:translateY(1.2%) rotate(.3deg)}}
+/* The jellyfish: a stage between the title and the cards. Images are made by tools/chrome_jellyfish.py.
+   Each .jelly sets its own place (--x, --y), size (--h, % of the stage height), tilt (--tilt) and tempo (--t). */
+.hero{position:relative;aspect-ratio:16/7;margin:0 0 clamp(28px,4vw,56px);pointer-events:none}
+.jelly{position:absolute;left:var(--x);top:var(--y);height:var(--h);transform:rotate(var(--tilt));transform-origin:50% 12%}
+.jelly img{display:block;height:100%;width:auto;transform-origin:50% 10%;animation:drift var(--t) ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes drift{0%,100%{transform:translateY(-2.5%) rotate(-1.6deg) skewX(-1.2deg) scaleY(1.012)}50%{transform:translateY(2.5%) rotate(1.6deg) skewX(1.2deg) scaleY(.988)}}
+@media (max-width:700px){.hero{aspect-ratio:4/3}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(24px,3vw,48px) clamp(20px,2.4vw,40px)}
 .card{display:block;color:#000;text-decoration:none}
 .thumb{display:block;aspect-ratio:16/9;width:100%;overflow:hidden;border:1px solid rgba(0,0,0,.3);background:rgba(255,255,255,.25)}
@@ -31,13 +35,18 @@ a.card:hover img,a.card:focus-visible img{transform:scale(1.03)}
 a.card:focus-visible{outline:0}
 .card.empty{color:rgba(0,0,0,.28)}
 .card.empty .thumb{border-style:dashed;background:none}
-@media (prefers-reduced-motion:reduce){.thumb img{transition:none}.hero img{animation:none}}
+@media (prefers-reduced-motion:reduce){.thumb img{transition:none}.jelly img{animation:none}}
 </style>
 </head>
 <body>
 <h1>GMDP-549A-01.26FA</h1>
 <div class="bar"></div>
-<figure class="hero"><img src="img/whale.png" width="3276" height="1091" alt="A chrome cyborg blue whale in black ink and white light: ribbed throat, lens eye, bolted hatch, ring joints and a segmented tail."></figure>
+<div class="hero" role="img" aria-label="Chrome cyborg jellyfish drifting: bolted bells with portholes, ribbed machine throats, ruffled ribbon arms and long jointed cable tentacles.">
+ <div class="jelly" style="--x:9%;--y:5%;--h:84%;--tilt:13deg;--t:14s;--d:-3s"><img src="img/jelly-2.png" width="873" height="2100" alt=""></div>
+ <div class="jelly" style="--x:33%;--y:14%;--h:40%;--tilt:24deg;--t:10s;--d:-6s"><img src="img/jelly-3.png" width="716" height="1652" alt=""></div>
+ <div class="jelly" style="--x:47%;--y:-3%;--h:104%;--tilt:-7deg;--t:12s"><img src="img/jelly-1.png" width="1078" height="2320" alt=""></div>
+ <div class="jelly" style="--x:79%;--y:3%;--h:60%;--tilt:-17deg;--t:9s;--d:-2s"><img src="img/jelly-3.png" width="716" height="1652" alt=""></div>
+</div>
 <main class="grid">
  <a class="card" href="project-1/"><span class="thumb"><img style="object-position:0 50%" src="thumbs/project-1.jpg" alt="Castaic Lake motion poster" width="1280" height="720"></span><span class="cap"><b>01</b>Project 1</span></a>
  <div class="card empty" aria-hidden="true"><span class="thumb"></span><span class="cap"><b>02</b></span></div>

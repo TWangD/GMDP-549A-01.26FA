@@ -8,8 +8,8 @@ Archive of GMDP-549A-01.26FA work. Live site: https://twangd.github.io/GMDP-549A
 | `/` (`index.html`) | Placeholder landing page: a card per project (thumbnails in `thumbs/`) | https://twangd.github.io/GMDP-549A-01.26FA/ |
 | `project-1/` | GMDP-549A-01.26FA Project 1: Castaic Lake motion poster | https://twangd.github.io/GMDP-549A-01.26FA/project-1/ |
 | `project-3/` | GMDP-549A-01.26FA Project 3: INDEX / INSTRUCTION poster (P3 Drawing Systems) | https://twangd.github.io/GMDP-549A-01.26FA/project-3/ |
-| `img/` | Landing page graphics: `whale.png`, the chrome cyborg whale | |
-| `tools/` | Scripts that generated Project 3's graphics, and `chrome_whale.py` for the landing page whale (`python tools/chrome_whale.py img/whale.png`, needs numpy and Pillow) | |
+| `img/` | Landing page graphics: `jelly-1.png` to `jelly-3.png`, the chrome cyborg jellyfish | |
+| `tools/` | Scripts that generated Project 3's graphics, and `chrome_jellyfish.py` for the landing page jellyfish (`python tools/chrome_jellyfish.py img`, needs numpy and Pillow) | |
 
 ### project-1/
 - `index.html`: the poster page, including all styles
