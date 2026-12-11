@@ -264,15 +264,9 @@
   }
 
   // The draughtsman's marks on the main jellyfish: centre line, a height dimension set off to one side, a construction
-  // ellipse round the rim, the bell's lean measured from the vertical, and numbered stations down the longest arm.
-  // The numbers are live: they follow the animal as it moves.
+  // ellipse round the rim, the bell's lean measured from the vertical, and station balloons down the longest arm.
+  // No figures: the marks alone.
   function drafting(b, j, m, tilt, path) {
-    const say = (x, y, text, ox = 0, oy = 0) => {         // small upright figures, whatever way the animal leans
-      const X = m[0] * x + m[2] * y + m[4] + ox * dpr, Y = m[1] * x + m[3] * y + m[5] + oy * dpr;
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.font = `500 ${10 * dpr}px "Inter Tight", "Helvetica Neue", Arial, sans-serif`; ctx.fillStyle = `rgba(${INK},.62)`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, X, Y); ctx.restore();
-    };
     const cross = (x, y, r) => { seg(x - r, y, x + r, y); seg(x, y - r, x, y + r); };
     const tick = (x, y) => seg(x - 6 * px, y + 6 * px, x + 6 * px, y - 6 * px);
     const pa = b.at(1, -Math.PI / 2), pb = b.at(1, Math.PI / 2);
@@ -283,14 +277,12 @@
     pen(.24, .45, HIDDEN); line(...rim);                                                  // construction ellipse
     const dx = left - 90;                                                                 // height of the bell, set off to the side
     pen(.36, .45); seg(-16, 0, dx - 16, 0); seg(left - 12, hem, dx - 16, hem); seg(dx, 0, dx, hem); tick(dx, 0); tick(dx, hem);
-    say(dx, hem / 2, String(Math.round(hem)), -15, 0);
     const down = tilt, a0 = Math.PI / 2, a1 = Math.atan2(Math.cos(down), Math.sin(down));   // lean from the vertical: a plumb line from the top of the bell
     pen(.4, .5, HIDDEN); seg(0, 0, Math.sin(down) * 1700, Math.cos(down) * 1700);
     let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     for (const r of [330, 620]) {
       pen(.45, .5); ctx.beginPath(); ctx.arc(0, 0, r, a0, a0 + d, d < 0); ctx.stroke();
       tick(0, r); tick(Math.cos(a0 + d) * r, Math.sin(a0 + d) * r);
-      say(Math.cos(a0 + d / 2) * (r + 20), Math.sin(a0 + d / 2) * (r + 20), Math.round(Math.abs(d) * 180 / Math.PI) + '\u00b0');
     }
     if (path) {                                                                           // stations down the longest arm
       const [cx, cy, nx, ny] = path;
@@ -299,7 +291,6 @@
         pen(.55, .55); seg(cx[i] - nx[i] * 14, cy[i] - ny[i] * 14, cx[i] + nx[i] * 14, cy[i] + ny[i] * 14);     // a tick across the rib
         seg(cx[i] + nx[i] * 84 * o, cy[i] + ny[i] * 84 * o, cx[i] + nx[i] * 138 * o, cy[i] + ny[i] * 138 * o);  // leader out past the frill
         ctx.beginPath(); ctx.arc(bx, by, 12 * px, 0, 7); ctx.stroke();                                           // balloon
-        say(bx, by, (n < 10 ? '0' : '') + n);
       }
     }
   }
@@ -317,8 +308,6 @@
     for (let n = 0; n <= 4; n++) { ctx.moveTo(x0 + n * 50 + .5, y0 - 6); ctx.lineTo(x0 + n * 50 + .5, y0); }
     ctx.stroke();
     ctx.fillRect(x0, y0 - 3, 50, 3); ctx.fillRect(x0 + 100, y0 - 3, 50, 3);
-    ctx.font = '500 9px "Inter Tight", "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center';
-    for (let n = 0; n <= 4; n++) ctx.fillText(String(n * 50), x0 + n * 50, y0 - 10);
   }
 
   function jelly(j, t) {
