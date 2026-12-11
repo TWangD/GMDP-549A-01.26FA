@@ -199,11 +199,11 @@ def plate(scale):
     inside = (np.abs(bx) < 44) & (y > top) & (y < bottom)
     t = (y - top) / np.maximum(bottom - top, 1)
     z = 15 * np.sqrt(np.clip(1 - (bx / 44) ** 2, 0, 1)) * (.55 + .45 * np.sin(np.pi * np.clip(t, 0, 1) ** .8))
-    z += 2.6 * np.sin(bx * .43 + 3 * t) * t                                 # ruffle toward the free edge
+    z += 4.2 * np.sin(bx * .43 + 3 * t) * t                                 # ruffle toward the free edge
     z -= 3 * gauss(y - top - 9, 1.4) * (np.abs(bx) < 36)                    # seam under the pivot bar
     d = np.hypot(bx, y - 14)
-    z += 3 * (1 - sstep(8, 9.5, d)) + 4 * dome(d, 4)                        # the pivot bearing
-    return chrome(np.where(inside, z, np.nan), scale, seed=11, polish=.5, outline=.4, glass=d > 9.5)   # glass plate, chrome pivot
+    z += 2 * (1 - sstep(4, 5, d)) + 3 * dome(d, 2.4)                         # a small pivot pin
+    return chrome(np.where(inside, z, np.nan), scale, seed=11, polish=.5, outline=.4, glass=d > 5)   # glass plate, chrome pin
 
 
 if __name__ == '__main__':

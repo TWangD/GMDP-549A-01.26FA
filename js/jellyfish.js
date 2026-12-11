@@ -5,19 +5,16 @@
 (() => {
   'use strict';
 
-  // One entry per jellyfish. x, y: where the top of the bell sits, as a fraction of the stage.
-  // size: bell-to-tentacle-tip length as a fraction of the stage height. tilt: lean in radians.
-  // current: how hard the water pushes the tentacles sideways (+ right, - left). tempo: speed.
-  // depth: 1 = close to the viewer and crisp, lower = further away and fainter.
+  // One entry per jellyfish (there is one, filling the page). x, y: where the top of the bell sits, as a
+  // fraction of the window. size: bell-to-tentacle-tip length as a fraction of the window height.
+  // tilt: lean in radians. current: how hard the water pushes the trailing parts sideways (+ right, - left).
   const JELLIES = [
-    { x: .70, y: .05,  size: 1.55, tilt:  .30, current:  .62, tempo: .62,  tentacles: 17, arms: 6, seed: 2.6, depth: 1 },
-    { x: .15, y: .46,  size: .50,  tilt: -.34, current: -.70, tempo: 1.05, tentacles: 13, arms: 5, seed: 1.3, depth: .82 },
-    { x: .40, y: .20,  size: .15,  tilt:  .55, current:  .50, tempo: 1.60, tentacles: 9,  arms: 4, seed: 7.7, depth: .5 },
+    { x: .76, y: .15, size: 1.62, tilt: .34, current: -.42, tempo: .62, tentacles: 17, arms: 5, seed: 2.6, depth: 1 },
   ];
   const LENGTH = 960;        // units from bell top to the longest tentacle tip, used for sizing
   const LINKS = 28;          // links per tentacle
   const LINK = 38;           // length of the first link, in units (later links taper)
-  const PLATES = 15;         // plates per oral arm
+  const PLATES = 50;         // segments per oral arm: long ribbons of overlapping glass scales
   const R = 200, RIM = 196;  // bell radius and the y of its rim
 
   const canvas = document.getElementById('jellies');
@@ -59,14 +56,15 @@
     canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr));
   }
 
-  // Draws one part so that its point (px, py) lands on (x, y), turned by `angle`, `k` times its unit size.
+  // Draws one part so that its point (px, py) lands on (x, y), turned by `angle`, `k` times its unit size
+  // (`long`, if given, is a separate scale along the part's length).
   // m is the jellyfish's own transform [a, b, c, d, e, f].
-  function part(m, name, uw, uh, px, py, x, y, angle, k, flip) {
+  function part(m, name, uw, uh, px, py, x, y, angle, k, flip, long) {
     const im = pick(name, uw * k * m[6]);
-    const c = Math.cos(angle) * k, s = Math.sin(angle) * k, f = flip ? -1 : 1;
+    const c = Math.cos(angle) * k, s = Math.sin(angle) * k, f = flip ? -1 : 1, l = (long || k) / k;
     ctx.setTransform(
       (m[0] * c + m[2] * s) * f, (m[1] * c + m[3] * s) * f,
-      -m[0] * s + m[2] * c, -m[1] * s + m[3] * c,
+      (-m[0] * s + m[2] * c) * l, (-m[1] * s + m[3] * c) * l,
       m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
     ctx.drawImage(im, -px, -py, uw, uh);
   }
@@ -86,26 +84,32 @@
     }
   }
 
+  // One oral arm: a long ribbon of overlapping glass scales. Slow, wide waves travel down it, so it
+  // streams and curls instead of swinging; it starts broad at the hub and thins to a wisp.
   function arm(m, j, t, k, phase) {
     const xs = [], ys = [], as = [];
-    const side = k - (j.arms - 1) / 2, n = PLATES - 4 + Math.round(4 * Math.abs(Math.sin(k * 2.4 + j.seed)));   // each arm its own length
+    const side = k - (j.arms - 1) / 2, n = PLATES - 12 + Math.round(12 * Math.abs(Math.sin(k * 2.4 + j.seed)));   // each arm its own length
     let x = side * 13, y = RIM + 92;
     for (let i = 0; i < n; i++) {
-      const s = i / n, taper = 1.05 - .72 * s;
-      const a = j.current * .55 * s + (.10 + .42 * s) * Math.sin(t * 1.05 * j.tempo - i * .46 + k * 2.1 + j.seed)
-        + side * .16 * Math.pow(1 - s, 1.5) * (1.3 + Math.sin(phase - i * .2));
+      const s = i / n, step = 25 * (1 - .30 * s);
+      const a = j.current * .8 * s
+        + (.06 + .85 * s) * Math.sin(t * .80 * j.tempo - i * .115 + k * 2.1 + j.seed)        // the long wave
+        + (.03 + .40 * s * s) * Math.sin(t * 1.30 * j.tempo - i * .30 + k * 1.3)             // a quicker curl toward the tip
+        + .22 * s * Math.sin(t * .23 * j.tempo + k * 1.9)                                    // slow drift of the whole arm
+        + side * (.10 + .22 * Math.pow(1 - s, 2) * (1.2 + Math.sin(phase - i * .12)));               // arms splay as the bell pulses
       xs.push(x); ys.push(y); as.push(a);
-      x += Math.sin(a) * 30 * taper; y += Math.cos(a) * 30 * taper;
+      x += Math.sin(a) * step; y += Math.cos(a) * step;
     }
-    for (let i = n - 1; i >= 0; i--) {                 // tip first, so each plate overlaps the one below it
-      const s = i / n, taper = 1.05 - .72 * s;
-      const ruffle = .34 * Math.sin(t * 1.6 * j.tempo - i * .9 + k * 1.3) * (.3 + s);
-      part(m, 'plate', 96, 64, 48, 14, xs[i], ys[i], -as[i] + ruffle, taper, (i + k) % 2);
+    for (let i = n - 1; i >= 0; i--) {                 // tip first, so each scale overlaps the one below it
+      const s = i / n;
+      const wide = (.50 - .40 * Math.pow(s, .7)) * (1 + .14 * Math.sin(t * 1.1 * j.tempo - i * .5 + k));   // breathing width
+      const ruffle = .30 * Math.sin(t * 1.4 * j.tempo - i * .7 + k * 1.3) * (.25 + s);
+      part(m, 'plate', 96, 64, 48, 14, xs[i], ys[i], -as[i] + ruffle, wide, (i + k) % 2, 1.25 - .45 * s);
     }
   }
 
   function jelly(j, t) {
-    const u = j.size * H / LENGTH * dpr;               // pixels per unit
+    const u = j.size * Math.min(H, W * .8) / LENGTH * dpr;   // pixels per unit; narrow windows size it by width
     const phase = t * 1.5 * j.tempo + j.seed, pulse = Math.sin(phase);
     const cx = (j.x + .018 * Math.sin(t * .13 + j.seed)) * W * dpr;
     const cy = (j.y + .025 * Math.sin(t * .09 + j.seed * 2)) * H * dpr - 9 * u * Math.cos(phase);
