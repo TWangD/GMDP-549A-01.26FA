@@ -19,12 +19,18 @@
   //   arching   the bell at the left seen at three quarters, arms arching over and falling at the right
   // Add ?pose=1 (arching only) or ?pose=2 (hanging only) to the address to see one alone.
   const ONLY = new URLSearchParams(location.search).get('pose');
-  const LAYERS = ONLY === '1' ? [1] : ONLY === '2' ? [0] : [1, 0];
-  const GHOST = .10;         // how faint the layer underneath is (0 = invisible, 1 = full strength)
-  const JELLIES = [
-    { x: .33, y: .27, size: 1.0, tilt: -.55, tempo: .62, seed: 2.6 },
-    { x: .10, y: .39, size: .95, tilt: -1.02, tempo: .62, seed: 2.6 },
+  // set: 0 = the hanging pose, 1 = the arching pose. x, y: where the top of the bell sits, as a fraction of the window.
+  // size: scale. tilt: which way the bell points (0 = straight up, -1.57 = to the left). ink: strength (1 = full).
+  const FRONT = { set: 0, x: .33, y: .27, size: 1.0, tilt: -.55, tempo: .62, seed: 2.6, ink: 1 };
+  const GHOSTS = [                                       // the faint ones behind, drawn in this order
+    { set: 1, x: .80, y: .22, size: .34, tilt: -.35, tempo: .40, seed: 8.0, ink: .09 },
+    { set: 0, x: .90, y: .52, size: .50, tilt: .45,  tempo: .45, seed: 1.2, ink: .10 },
+    { set: 0, x: .09, y: .70, size: .38, tilt: -.95, tempo: .50, seed: 3.3, ink: .09 },
+    { set: 1, x: .56, y: .97, size: .62, tilt: -2.25, tempo: .42, seed: 5.0, ink: .10 },
+    { set: 1, x: .03, y: .40, size: 1.425, tilt: -1.02, tempo: .62, seed: 2.6, ink: .18 },   // the big one: 150%, running off the page
   ];
+  const JELLIES = ONLY === '1' ? [{ ...GHOSTS[4], size: .95, x: .10, y: .39, ink: 1 }] : ONLY === '2' ? [FRONT] : [FRONT];
+  const BEHIND = ONLY ? [] : GHOSTS;
   // how the arms leave the bell: the direction they lift to (null = straight out of the mouth), where along their
   // length they turn to fall, how big the crumpled mass by the mouth is and how far down it reaches, the bell's turn toward us
   const POSES = [
@@ -40,7 +46,9 @@
 
   const canvas = document.getElementById('jellies');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
+  const front = ctx, sheets = [];                         // each faint one has its own sheet, laid behind the main one; the browser blends them
+  let tick = 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let W = 0, H = 0, dpr = 1, start = performance.now();
   const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -279,15 +287,31 @@
     ctx.setLineDash([]);
   }
 
-  function draw(t) {
+  function one(j, t) {
+    POSE = POSES[j.set]; ARMS = ARM_SETS[j.set]; TENTACLES = TENTACLE_SETS[j.set]; WARP = WARPS[j.set];
+    jelly(j, t);
+  }
+  function draw(t, fresh) {
+    // the faint ones move slowly: each frame only one of them is redrawn, on its own sheet at lower resolution
+    const keep = dpr; dpr = Math.min(dpr, 1);
+    const w = Math.max(1, Math.round(W * dpr)), h = Math.max(1, Math.round(H * dpr));
+    BEHIND.forEach((j, n) => {
+      let c = sheets[n];
+      if (!c) {
+        c = sheets[n] = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true');
+        c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:' + j.ink;
+        canvas.before(c);
+      }
+      const stale = c.width !== w || c.height !== h;
+      if (!(fresh || stale || tick % BEHIND.length === n)) return;
+      if (stale) { c.width = w; c.height = h; }
+      ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+      one(j, t);
+    });
+    tick++; ctx = front; dpr = keep;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const n of LAYERS) {                           // the hanging pose is set 0, the arching pose set 1
-      POSE = POSES[n]; ARMS = ARM_SETS[n]; TENTACLES = TENTACLE_SETS[n]; WARP = WARPS[n];
-      ctx.globalAlpha = LAYERS.length > 1 && n === 1 ? GHOST : 1;
-      jelly(JELLIES[n], t);
-    }
-    ctx.globalAlpha = 1;
+    for (const j of JELLIES) one(j, t);
   }
 
   // If the computer can't keep up, draw at a lower resolution instead of stuttering.
@@ -301,8 +325,8 @@
     last = now;
     if (!reduce.matches) requestAnimationFrame(frame);
   }
-  new ResizeObserver(() => { resize(); draw(reduce.matches ? 3 : (performance.now() - start) / 1000); }).observe(canvas);
+  new ResizeObserver(() => { resize(); draw(reduce.matches ? 3 : (performance.now() - start) / 1000, true); }).observe(canvas);
   reduce.addEventListener('change', () => { if (!reduce.matches) requestAnimationFrame(frame); });
   resize(); requestAnimationFrame(frame);
-  window.jelliesAt = t => draw(t);                     // for making still captures
+  window.jelliesAt = t => draw(t, true);                     // for making still captures
 })();
