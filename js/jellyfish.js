@@ -34,6 +34,9 @@
     { lift: -.36, turn: [.26, .62], crumple: 1, massEnd: .42, longest: 2.45, view: .60 },
   ];
   let POSE = POSES[0], ARMS, TENTACLES, WARP;
+  // How it moves. PACE: speed of everything (1 = the original pace). PULSE: how deep the bell's beat is.
+  // DRIFT: how far it leans, rolls and wanders. SWAY: how far the arms and tentacles swing.
+  const PACE = .38, PULSE = .26, DRIFT = .40, SWAY = .60;
   const LENGTH = 960;        // units that `size: 1` fits into the window height
   const R = 262, TALL = 250; // open bell: radius of its hem and its height
   let VIEW = -.62;           // how far the bell is turned toward us (0 = exactly side-on; negative = we look up into its opening). It drifts.
@@ -175,8 +178,8 @@
       xs.push(x); ys.push(y);
       const psi = T.from + (T.via - T.from) * sstep(0, T.bend, s) + (T.to - T.via) * sstep(T.bend, T.bend + (1 - T.bend) * .5, s)
         + sstep(0, .25, s) * (.26 * Math.sin(s * 3.4 + k * 2.3 + .10 * t) + .15 * Math.sin(s * 7.9 + k * 4.1 - .14 * t) + .07 * Math.sin(s * 15 + k * 1.3))   // slack: it hangs in loose uneven curves
-        + (.02 + .10 * s) * Math.sin(t * .45 * j.tempo - s * 5 + k * 1.7 + j.seed)                      // a wide slow wave
-        + .04 * Math.sin(t * .8 * j.tempo - s * 11 + k)
+        + SWAY * (.02 + .10 * s) * Math.sin(t * .45 * j.tempo - s * 5 + k * 1.7 + j.seed)                      // a wide slow wave
+        + SWAY * .04 * Math.sin(t * .8 * j.tempo - s * 11 + k)
         + .16 * (1 - s) * (1 - s) * (.5 - b.c) + .07 * (1 - s) * Math.sin(phase - s * 5);               // each pulse flicks it
       const a = heading(j, psi);
       x += Math.sin(a) * step; y += Math.cos(a) * step;
@@ -217,7 +220,7 @@
       const psi = psi0 + (lift - psi0) * sstep(.02, .24, s)                                              // arch up and over
         + (A.fall - lift) * sstep(POSE.turn[0] + .09 * side * own, POSE.turn[1] + .12 * side * own, s)                     // run across the page, then fall
         + A.back * sstep(.74, 1, s)                                                                     // and swing at the bottom
-        + own * ((.05 + .36 * s) * Math.sin(t * .50 * j.tempo - s * 7.5 + A.phase + j.seed)             // slow travelling wave
+        + own * SWAY * ((.05 + .36 * s) * Math.sin(t * .50 * j.tempo - s * 7.5 + A.phase + j.seed)             // slow travelling wave
         + .24 * s * Math.sin(t * .85 * j.tempo - s * 15 + A.phase * 1.7))
         - .10 * b.c * (1 - s);
       const a = heading(j, psi);
@@ -308,13 +311,13 @@
   function jelly(j, t) {
     const u = j.size * Math.max(W, H * 1.1) / 1536 * dpr;   // pixels per unit: sized by the window's width, so it spans the page
     const phase = t * 1.5 * j.tempo + j.seed, beat = (phase / (2 * Math.PI)) % 1;
-    const c = beat < .32 ? sstep(0, .32, beat) : 1 - sstep(.32, 1, beat);     // a quick squeeze, then a slow relax
+    const c = .86 - .5 * PULSE * Math.cos(2 * Math.PI * beat);                // an even, gentle squeeze and release
     const glide = Math.sin(Math.PI * Math.min(1, beat / .7));                 // the push forward that each squeeze gives
-    const tilt = j.tilt + .10 * Math.sin(t * .21 + j.seed);
-    VIEW = -(POSE.view + .10 * Math.sin(t * .17 + j.seed * 3));     // the bell slowly rolls toward us and away
+    const tilt = j.tilt + .10 * DRIFT * Math.sin(t * .21 + j.seed);
+    VIEW = -(POSE.view + .10 * DRIFT * Math.sin(t * .17 + j.seed * 3));     // the bell slowly rolls toward us and away
     const cos = Math.cos(tilt) * u, sin = Math.sin(tilt) * u;
-    const cx = (j.x + .012 * Math.sin(t * .13 + j.seed)) * W * dpr + 12 * glide * sin;
-    const cy = (j.y + .020 * Math.sin(t * .09 + j.seed * 2)) * H * dpr - 12 * glide * cos;
+    const cx = (j.x + .012 * DRIFT * Math.sin(t * .13 + j.seed)) * W * dpr + 12 * PULSE * glide * sin;
+    const cy = (j.y + .020 * DRIFT * Math.sin(t * .09 + j.seed * 2)) * H * dpr - 12 * PULSE * glide * cos;
     const m = [cos, sin, -sin, cos, cx, cy];
     ctx.setTransform(...m);
     px = dpr / u;
@@ -337,6 +340,7 @@
     jelly(j, t);
   }
   function draw(t, fresh) {
+    t = 2 + t * PACE;
     // the faint ones move slowly: each frame only one of them is redrawn, on its own sheet at lower resolution
     const keep = dpr; dpr = Math.min(dpr, 1);
     const w = Math.max(1, Math.round(W * dpr)), h = Math.max(1, Math.round(H * dpr));
