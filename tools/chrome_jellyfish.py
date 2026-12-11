@@ -48,12 +48,19 @@ def studio(q):
 
 SOFTBOXES = [(.12, .26, .10), (.50, .585, .45), (.81, .90, .30), (-.70, -.60, .30)]
 
-# Glass: mostly clear; it shows as reflections that get stronger where the surface turns away, a darker
-# edge where you look through more glass, and small sharp highlights from the studio lights.
-GLASS_TINT = .07                       # faint white body of the glass (0 = invisible)
-GLASS_EDGE = .62                       # how dark the thick edges get
-GLASS_REFLECT = .75                    # strength of the mirror-like reflections at grazing angles
-GLASS_HIGHLIGHTS = [(.10, .135), (.52, .575), (.83, .88)]
+# Glass: clear in the middle so you see what is inside. It shows the way thick glass does: a light smoke-grey body, a thin dark line
+# at the very edge, a bright band of light just inside it, reflections that grow where the surface turns
+# away, a soft shadow on the underside with a glow of gathered light in it, and small sharp highlights.
+GLASS_TINT = .10                       # how much the glass body shows in the clear middle (0 = invisible)
+GLASS_SMOKE = .30                      # grey of the glass body: it has to be darker than the page to read as glass
+GLASS_THICK = .34                      # extra body where you look through more glass, toward the edges
+GLASS_SHEEN = .50                      # broad soft reflection of a window across each form
+GLASS_EDGE = .80                       # darkness of the thin line at the very edge
+GLASS_RIM = .55                        # brightness of the band of light just inside the edge
+GLASS_REFLECT = .7                    # strength of the mirror-like reflections at grazing angles
+GLASS_SHADE = .22                      # soft shadow on the underside of each form
+GLASS_CAUSTIC = .50                    # glow of gathered light inside the underside
+GLASS_HIGHLIGHTS = [(.52, .57), (.84, .88)]
 
 
 def over(c0, a0, c1, a1):
@@ -85,14 +92,18 @@ def chrome(depth, scale, seed=1, polish=1.0, outline=.7, glass=None):
     if glass is not None:
         band = lambda lo, hi: sstep(lo - .012, lo + .012, q) * (1 - sstep(hi - .012, hi + .012, q))
         graze = 1 - nz
-        c, al = np.full_like(q, 1.0), np.full_like(q, GLASS_TINT)                         # the faint body
-        c, al = over(c, al, .05, GLASS_EDGE * sstep(.25, .85, graze))                     # thick, dark edges
-        fres = .04 + .96 * graze ** 3
+        c, al = np.full_like(q, GLASS_SMOKE), GLASS_TINT + GLASS_THICK * sstep(.12, .8, graze)   # smoky body, deeper where the glass is thicker
+        c, al = over(c, al, .10, GLASS_SHADE * sstep(.05, .7, -q) * sstep(.3, .75, graze))  # shadow on the underside
+        c, al = over(c, al, 1.0, GLASS_CAUSTIC * gauss(q + .40, .05) * sstep(.35, .7, graze))   # gathered light
+        fres = .03 + .97 * graze ** 5
         c, al = over(c, al, studio(q), np.clip(GLASS_REFLECT * fres, 0, 1))               # reflections
+        c, al = over(c, al, 1.0, GLASS_RIM * gauss(graze - .74, .07))                     # light just inside the edge
+        c, al = over(c, al, .03, GLASS_EDGE * sstep(.84, .95, graze))                     # thin dark edge line
+        c, al = over(c, al, 1.0, GLASS_SHEEN * sstep(.24, .31, q) * (1 - sstep(.36, .47, q)))   # window sheen
         spec = np.clip(sum(band(lo, hi) for lo, hi in GLASS_HIGHLIGHTS), 0, 1)
-        c, al = over(c, al, 1.0, .92 * spec)                                              # highlights
+        c, al = over(c, al, 1.0, .95 * spec)                                              # highlights
         c = np.clip(c + grain * .5, 0, 1)
-        c, al = np.where(bad, .05, c), np.where(bad, .8, al)
+        c, al = np.where(bad, .05, c), np.where(bad, .55, al)
         g = glass & mask
         lum = np.where(g, c, lum)
         a = np.where(g, al, a)
@@ -151,11 +162,12 @@ def hub(scale):
     w = 58 * (1 - .42 * np.clip(s, 0, 1)) * (1 + .08 * np.cos(2 * np.pi * (y - 34) / 14))
     round_ = lambda rad: np.sqrt(np.clip(rad ** 2 - bx ** 2, 0, None))
     z = np.where((np.abs(bx) < w) & (s > 0) & (s < 1), round_(w) - 3 * gauss(((y - 34) % 14) - 7, 1.4), np.nan)
-    collar = np.where((np.abs(bx) < 68) & (y > 6) & (y < 36), round_(68) - 6 * ((y > 12) & (y < 30)), np.nan)
+    ends = 68 * np.clip(1 - ((y - 21) / 15.5) ** 6, 0, 1) ** .25                # rounded ends, not a box
+    collar = np.where((np.abs(bx) < ends) & (y > 6) & (y < 36), round_(68) - 6 * ((y > 12) & (y < 30)), np.nan)
     phi = np.arcsin(np.clip(bx / 68, -1, 1))
     for k in range(-5, 6):                                                   # balls in the collar
         d = np.hypot((phi - k * np.pi / 11) * 68, y - 21)
-        collar = np.where((d < 7.5) & (np.abs(bx) < 68), round_(68) - 6 + 11 * dome(d, 7.5), collar)
+        collar = np.where((d < 7.5) & (np.abs(bx) < ends), round_(68) - 6 + 11 * dome(d, 7.5), collar)
     d = np.hypot(bx, y - 150)
     ball = np.where(d < 34, 34 * dome(d, 34) - 2.5 * gauss(d - 22, 1.5) + 4 * dome(d, 8) + 6, np.nan)
     return chrome(np.fmax(np.fmax(z, collar), ball), scale, seed=5)
@@ -175,7 +187,7 @@ def joint(scale):
     x, y = grid(22, 22, scale)
     d = np.hypot(x - 11, y - 11)
     z = np.where(d < 9, 9 * dome(d, 9) - 1.6 * gauss(d - 5.4, .9) + 2.2 * dome(d, 2.6), np.nan)
-    return chrome(z, scale, seed=9, polish=.2, outline=.45)
+    return chrome(z, scale, seed=9, polish=.2, outline=.45, glass=d > 3)             # glass bead on a chrome pin
 
 
 def plate(scale):
