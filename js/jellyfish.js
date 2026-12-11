@@ -21,7 +21,7 @@
   const ONLY = new URLSearchParams(location.search).get('pose');
   // set: 0 = the hanging pose, 1 = the arching pose. x, y: where the top of the bell sits, as a fraction of the window.
   // size: scale. tilt: which way the bell points (0 = straight up, -1.57 = to the left). ink: strength (1 = full).
-  const FRONT = { set: 0, x: .30, y: .18, size: 1.4, tilt: -.55, tempo: .62, seed: 2.6, ink: 1 };
+  const FRONT = { set: 0, x: .30, y: .18, size: 1.4, tilt: -.55, tempo: .62, seed: 2.6, ink: 1, draft: true };
   const GHOSTS = [                                       // the faint ones behind, drawn in this order
     { set: 1, x: .80, y: .22, size: .34, tilt: -.35, tempo: .40, seed: 8.0, ink: .09 },
     { set: 0, x: .90, y: .52, size: .50, tilt: .45,  tempo: .45, seed: 1.2, ink: .10 },
@@ -260,6 +260,65 @@
       pen(.50 - .10 * n, n ? .55 : .7);
       line(...(n ? edge(1, fl[n]) : L)); line(...(n ? edge(-1, fr[n]) : Rr));
     }
+    return [cx, cy, nx, ny];
+  }
+
+  // The draughtsman's marks on the main jellyfish: centre line, a height dimension set off to one side, a construction
+  // ellipse round the rim, the bell's lean measured from the vertical, and numbered stations down the longest arm.
+  // The numbers are live: they follow the animal as it moves.
+  function drafting(b, j, m, tilt, path) {
+    const say = (x, y, text, ox = 0, oy = 0) => {         // small upright figures, whatever way the animal leans
+      const X = m[0] * x + m[2] * y + m[4] + ox * dpr, Y = m[1] * x + m[3] * y + m[5] + oy * dpr;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.font = `500 ${10 * dpr}px "Inter Tight", "Helvetica Neue", Arial, sans-serif`; ctx.fillStyle = `rgba(${INK},.62)`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, X, Y); ctx.restore();
+    };
+    const cross = (x, y, r) => { seg(x - r, y, x + r, y); seg(x, y - r, x, y + r); };
+    const tick = (x, y) => seg(x - 6 * px, y + 6 * px, x + 6 * px, y - 6 * px);
+    const pa = b.at(1, -Math.PI / 2), pb = b.at(1, Math.PI / 2);
+    const hem = (pa[1] + pb[1]) / 2, half = Math.abs(pb[0] - pa[0]) / 2, left = Math.min(pa[0], pb[0]);
+    pen(.5, .6, CENTRE); seg(0, -80, 0, hem + 1500);                                     // centre line
+    pen(.55, .6); cross(0, 0, 10); cross(0, hem, 7);
+    const rim = curve(u => { const p = b.at(1, u); return [p[0] * 1.13, hem + (p[1] - hem) * 1.13]; }, 72, 0, 2 * Math.PI);
+    pen(.24, .45, HIDDEN); line(...rim);                                                  // construction ellipse
+    const dx = left - 90;                                                                 // height of the bell, set off to the side
+    pen(.36, .45); seg(-16, 0, dx - 16, 0); seg(left - 12, hem, dx - 16, hem); seg(dx, 0, dx, hem); tick(dx, 0); tick(dx, hem);
+    say(dx, hem / 2, String(Math.round(hem)), -15, 0);
+    const down = tilt, a0 = Math.PI / 2, a1 = Math.atan2(Math.cos(down), Math.sin(down));   // lean from the vertical: a plumb line from the top of the bell
+    pen(.4, .5, HIDDEN); seg(0, 0, Math.sin(down) * 1700, Math.cos(down) * 1700);
+    let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    for (const r of [330, 620]) {
+      pen(.45, .5); ctx.beginPath(); ctx.arc(0, 0, r, a0, a0 + d, d < 0); ctx.stroke();
+      tick(0, r); tick(Math.cos(a0 + d) * r, Math.sin(a0 + d) * r);
+      say(Math.cos(a0 + d / 2) * (r + 20), Math.sin(a0 + d / 2) * (r + 20), Math.round(Math.abs(d) * 180 / Math.PI) + '\u00b0');
+    }
+    if (path) {                                                                           // stations down the longest arm
+      const [cx, cy, nx, ny] = path;
+      for (let n = 1; n <= 11; n++) {
+        const i = Math.round(n * VEIL / 12), o = n % 2 ? 1 : -1, bx = cx[i] + nx[i] * 150 * o, by = cy[i] + ny[i] * 150 * o;
+        pen(.55, .55); seg(cx[i] - nx[i] * 14, cy[i] - ny[i] * 14, cx[i] + nx[i] * 14, cy[i] + ny[i] * 14);     // a tick across the rib
+        seg(cx[i] + nx[i] * 84 * o, cy[i] + ny[i] * 84 * o, cx[i] + nx[i] * 138 * o, cy[i] + ny[i] * 138 * o);  // leader out past the frill
+        ctx.beginPath(); ctx.arc(bx, by, 12 * px, 0, 7); ctx.stroke();                                           // balloon
+        say(bx, by, (n < 10 ? '0' : '') + n);
+      }
+    }
+  }
+  // A draughtsman's scale along the top and left edges of the window.
+  function rulers() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.setLineDash([]); ctx.strokeStyle = `rgba(${INK},.42)`; ctx.lineWidth = .6;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 10) { const l = x % 100 === 0 ? 12 : x % 50 === 0 ? 8 : 4; ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, l); }
+    for (let y = 0; y <= H; y += 10) { const l = y % 100 === 0 ? 12 : y % 50 === 0 ? 8 : 4; ctx.moveTo(0, y + .5); ctx.lineTo(l, y + .5); }
+    ctx.stroke();
+    // a graphic scale in the bottom right corner
+    const x0 = W - 236, y0 = H - 26;
+    ctx.strokeStyle = `rgba(${INK},.5)`; ctx.fillStyle = `rgba(${INK},.5)`; ctx.beginPath();
+    ctx.moveTo(x0, y0 + .5); ctx.lineTo(x0 + 200, y0 + .5);
+    for (let n = 0; n <= 4; n++) { ctx.moveTo(x0 + n * 50 + .5, y0 - 6); ctx.lineTo(x0 + n * 50 + .5, y0); }
+    ctx.stroke();
+    ctx.fillRect(x0, y0 - 3, 50, 3); ctx.fillRect(x0 + 100, y0 - 3, 50, 3);
+    ctx.font = '500 9px "Inter Tight", "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center';
+    for (let n = 0; n <= 4; n++) ctx.fillText(String(n * 50), x0 + n * 50, y0 - 10);
   }
 
   function jelly(j, t) {
@@ -279,11 +338,13 @@
     const b = bellAt(c, t, j.tempo);
     for (let k = 0; k < TENTACLES.length; k++) if (TENTACLES[k].near < 1) tentacle(b, j, t, k, phase);   // those that recede go behind
     bell(b, m);
-    for (let k = ARMS.length - 1; k >= 0; k--) arm(b, j, t, k);   // the arms come out of the opening, toward us
+    let path;
+    for (let k = ARMS.length - 1; k >= 0; k--) { const p = arm(b, j, t, k); if (k === 0) path = p; }   // the arms come out of the opening, toward us
     const g = ctx.createRadialGradient(0, b.hb * .30, 0, 0, b.hb * .30, 85);   // the arms fade into the depth of the bell where they begin
     g.addColorStop(0, 'rgba(240,241,243,.96)'); g.addColorStop(.45, 'rgba(240,241,243,.8)'); g.addColorStop(1, 'rgba(240,241,243,0)');
     { const ga = ctx.globalAlpha; ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, b.hb * .30, 85, 0, 7); ctx.fill(); ctx.globalAlpha = ga; }
     for (let k = 0; k < TENTACLES.length; k++) if (TENTACLES[k].near >= 1) tentacle(b, j, t, k, phase);   // those that come toward us go in front
+    if (j.draft) drafting(b, j, m, tilt, path);
     ctx.setLineDash([]);
   }
 
@@ -312,6 +373,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const j of JELLIES) one(j, t);
+    rulers();
   }
 
   // If the computer can't keep up, draw at a lower resolution instead of stuttering.
