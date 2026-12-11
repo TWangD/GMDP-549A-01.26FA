@@ -1,26 +1,25 @@
-// Landing page: a jellyfish drawn as a moving technical drafting. Ink hairlines only: outlines, section
-// rings, hidden lines dashed, centre lines dash-dot, a live dimension across the bell, numbered stations.
-// The animal itself follows real anatomy and is posed like a swimming Pelagia:
-//   bell        a pleated veil in three skirts, tipped on its side; it flares to a wavy hem, then gathers in to swim
-//   pleats      fine lines from the top of the bell to its hem
-//   manubrium   the throat coming out of the middle of the bell
-//   oral arms   four long ribbons with frilled edges that trail behind, twist and sink in big curves
-//   tentacles   dotted strands from under the bell that trail with the arms
-// Everything is drawn fresh each frame. Units: the relaxed bell is 200 from centre to rim.
+// Landing page: a jellyfish drawn as a moving technical drafting, in ink hairlines only.
+//   bell        a rounded veil in three tiers, tipped on its side. Each tier is hundreds of fine pleat
+//               lines from its top to a crisp wavy hem, a few of them beaded, so tone comes from how
+//               closely the lines crowd. It gathers in and opens out to swim.
+//   oral arms   four long ribbons from the mouth, joined in one stalk at first: a firm rib with a thin
+//               membrane gathered into layers of tight frills, thickest in a crumpled mass by the mouth. They arch up and over, then fall
+//               down the page, twisting and crossing
+//   tentacles   eight long smooth threads from the rim that sweep away in wide arcs
+//   drafting    hidden hems dashed, dash-dot centre lines, a live dimension across the hem
+// Everything is drawn fresh each frame. Units: see R and TALL below.
 (() => {
   'use strict';
 
-  // x, y: where the top of the bell sits, as a fraction of the window. size: scale (1 = an arm about as
-  // long as the window is tall). tilt: which way the bell points (0 = straight up, -1.57 = to the left).
-  // tempo: speed. arms, tentacles: how many.
+  // x, y: where the top of the bell sits, as a fraction of the window. size: scale. tilt: which way the
+  // bell points (0 = straight up, -1.57 = to the left). tempo: speed. tentacles: how many.
   const JELLIES = [
-    { x: .33, y: .43, size: 1.05, tilt: -1.22, tempo: .62, tentacles: 26, arms: 4, seed: 2.6 },
+    { x: .17, y: .47, size: .86, tilt: -1.38, tempo: .62, tentacles: 8, seed: 2.6 },
   ];
   const LENGTH = 960;        // units that `size: 1` fits into the window height
-  const R = 200, TALL = 158; // relaxed bell: rim radius and height
-  const VIEW = .30;          // how much of the bell's opening we see (0 = exactly side-on)
-  const RIBBON = 170;        // points along each oral arm
-  const INK = '0,0,0';
+  const R = 200, TALL = 195; // open bell: radius of its hem and its height
+  const VIEW = .40;          // how much of the bell's opening we see (0 = exactly side-on)
+    const INK = '0,0,0';
 
   const canvas = document.getElementById('jellies');
   if (!canvas) return;
@@ -65,133 +64,161 @@
     ctx.restore();
   }
 
-  // The bell at one moment. c = how squeezed it is (0 relaxed, 1 fully contracted), t = time.
-  // It is a pleated veil, not a hard dome: it flares out to a wavy hem when relaxed and gathers in when it
-  // squeezes. at(th, phi, skirt) gives a point on it: th runs from the top (0) to the hem (PI/2), phi
-  // around it (0 = facing us, PI = the far side). The bell has several skirts, one inside the other.
-  const SKIRTS = [                                       // size, how far down it reaches, how much it flares
-    { inset: 1.00, hem: 1.00, flare: .30, wave: 1.0, turn: 0 },
-    { inset: .74,  hem: .96,  flare: .22, wave: .8,  turn: 1.9 },
-    { inset: .46,  hem: .90,  flare: .12, wave: .6,  turn: 4.1 },
+  // The bell at one moment. c = how gathered it is (0 open, 1 fully squeezed), t = time.
+  // A rounded dome made as a veil: three tiers, one inside the other, each flaring to a wavy hem when
+  // open and gathering in when it squeezes. at(q, phi, tier) gives a point on a tier: q runs from the
+  // top (0) to the hem (1), phi around it (0 = facing us, PI = the far side).
+  const TIERS = [                                        // drawn in this order: innermost first
+    { inset: .50, hem: .88, flare: .10, wave: .6, turn: 4.4, pleats: 120 },
+    { inset: .76, hem: .95, flare: .20, wave: .8, turn: 2.2, pleats: 170 },
+    { inset: 1.00, hem: 1.00, flare: .28, wave: 1.0, turn: 0.0, pleats: 220 },
   ];
   function bellAt(c, t, tempo) {
     const rw = R * (1 - .22 * c), hb = TALL * (1 + .17 * c);
-    const at = (th, phi, k = SKIRTS[0]) => {
-      const q = th / (Math.PI / 2), edge = sstep(.55, 1, q);
-      const ruffle = edge * edge * k.wave * (.075 * Math.sin(7 * phi + k.turn - t * .9 * tempo) + .04 * Math.sin(13 * phi - k.turn + t * .6 * tempo));
+    const at = (q, phi, k = TIERS[2]) => {
+      const th = q * Math.PI / 2, edge = sstep(.55, 1, q);
+      const ruffle = edge * edge * k.wave * (.070 * Math.sin(7 * phi + k.turn - t * .9 * tempo) + .038 * Math.sin(13 * phi - k.turn + t * .6 * tempo));
       const r = rw * k.inset * Math.pow(Math.sin(th), .80) * (1 + edge * (k.flare * (1 - 1.5 * c) + ruffle));
-      const y = hb * k.hem * (1 - Math.cos(th)) * (1 - .10 * edge * (1 - c)) + ruffle * 60;
-      return [r * Math.sin(phi), y + r * Math.cos(phi) * VIEW];
+      return [r * Math.sin(phi), hb * k.hem * (1 - Math.cos(th)) * (1 - .10 * edge * (1 - c)) + ruffle * 60 + r * Math.cos(phi) * VIEW];
     };
-    return { hb, rim: rw * (1 + SKIRTS[0].flare * (1 - 1.5 * c)), at, c };
+    return { hb, rim: rw * (1 + TIERS[2].flare * (1 - 1.5 * c)), at, c };
   }
-  const rimPoint = (b, phi, k) => b.at(Math.PI / 2, phi, k);
 
   function bell(b, m) {
-    const HALF = Math.PI / 2, PLEATS = 72;
-    for (let i = SKIRTS.length - 1; i >= 0; i--) {       // inner skirts first, so the outer one veils them
-      const k = SKIRTS[i], hem = curve(u => rimPoint(b, u, k), 96, 0, 2 * Math.PI);
-      const left = curve(u => b.at(u, -HALF, k), 24, HALF, 0), right = curve(u => b.at(u, HALF, k), 24, 0, HALF);
-      const front = curve(u => rimPoint(b, u, k), 110, HALF, -HALF);
+    const HALF = Math.PI / 2;
+    for (const k of TIERS) {
+      const hemAll = curve(u => b.at(1, u, k), 150, 0, 2 * Math.PI);
+      // the far side of the tier: its pleats, faint, and its hem as a hidden line
+      ctx.beginPath();
+      for (let n = 0; n < k.pleats; n++) { const phi = (n + .5) / k.pleats * 2 * Math.PI; if (Math.cos(phi) < 0) smooth(...curve(u => b.at(u, phi, k), 7, .03, 1)); }
+      pen(.07, .4); ctx.stroke();
+      pen(.28, .55, HIDDEN); line(...curve(u => b.at(1, u, k), 70, HALF, 3 * HALF));
+      // a faint wash of white: each tier veils what is behind it
+      const left = curve(u => b.at(u, -HALF, k), 16, 1, .03), right = curve(u => b.at(u, HALF, k), 16, .03, 1);
+      const front = curve(u => b.at(1, u, k), 90, HALF, -HALF);
       ctx.beginPath(); smooth(left[0].concat(right[0].slice(1), front[0].slice(1)), left[1].concat(right[1].slice(1), front[1].slice(1))); ctx.closePath();
-      ctx.fillStyle = 'rgba(255,255,255,.20)'; ctx.fill();                     // a faint wash: each skirt veils what is behind it
-      ctx.beginPath();                                                         // pleats on the far side
-      for (let n = 0; n < PLEATS; n++) { const phi = (n + .5) / PLEATS * 2 * Math.PI; if (Math.cos(phi) < 0) smooth(...curve(u => b.at(u, phi, k), 14, .10, HALF)); }
-      pen(.13, .45); ctx.stroke();
-      pen(.30, .6, HIDDEN); line(...curve(u => rimPoint(b, u, k), 48, HALF, 3 * HALF));     // far hem
-      ctx.beginPath();                                                         // pleats on the near side
-      for (let n = 0; n < PLEATS; n++) { const phi = (n + .5) / PLEATS * 2 * Math.PI; if (Math.cos(phi) >= 0) smooth(...curve(u => b.at(u, phi, k), 14, .10, HALF)); }
-      pen(i ? .26 : .40, .5); ctx.stroke();
-      pen(.55, .7); line(...left); line(...right);                             // the two edges
-      pen(.95, 1.25); line(...curve(u => rimPoint(b, u, k), 110, -HALF, HALF));   // the near hem, crisp
-      pen(.30, .5); line(...curve(u => b.at(1.30, u, k), 40, -HALF, HALF));      // a seam above the hem
+      ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
+      // the near side: hundreds of hairline pleats; tone comes from how closely they crowd together
+      ctx.beginPath();
+      for (let n = 0; n < k.pleats; n++) { const phi = (n + .5) / k.pleats * 2 * Math.PI; if (Math.cos(phi) >= 0) smooth(...curve(u => b.at(u, phi, k), 7, .03, 1)); }
+      pen(.17, .4); ctx.stroke();
+      ctx.beginPath();                                   // every so often a pleat is beaded: a row of dots
+      for (let n = 0; n < k.pleats; n += 7) { const phi = (n + .5) / k.pleats * 2 * Math.PI; if (Math.cos(phi) >= -.2) smooth(...curve(u => b.at(u, phi, k), 7, .10, .96)); }
+      ctx.lineCap = 'round'; pen(.75, 1.15, DOTS); ctx.stroke(); ctx.lineCap = 'butt';
+      pen(.16, .45);
+      for (const q of [.55, .80]) line(...curve(u => b.at(q, u, k), 60, -HALF, HALF));               // faint seams around the tier
+      pen(.95, 1.2); line(...curve(u => b.at(1, u, k), 110, -HALF, HALF));                           // the hem, crisp
+      pen(.45, .6); line(...left); line(...right);
+      void hemAll;
     }
-    // centre line through the bell, and a cross on its top
-    pen(.50, .6, CENTRE); seg(0, -78, 0, b.hb + 150);
+    // a cluster of fine dots near the top, where the tiers gather
+    ctx.fillStyle = `rgba(${INK},.8)`;
+    for (let n = 0; n < 90; n++) {
+      const h1 = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1, h2 = Math.abs(Math.sin(n * 78.233) * 12543.123) % 1;
+      const p = b.at(.12 + .40 * h1 * h1, (h2 - .5) * 2.8, TIERS[2]);
+      ctx.beginPath(); ctx.arc(p[0], p[1], (.7 + .7 * h1) * px, 0, 7); ctx.fill();
+    }
+    // drafting marks: centre line, a cross on the top, a live dimension across the hem
+    pen(.45, .6, CENTRE); seg(0, -70, 0, b.hb + 120);
     pen(.8, .7); seg(-7, 0, 7, 0); seg(0, -7, 0, 7);
-    // live dimension across the opening
-    const y = -46, r = b.rim;
-    pen(.40, .5); seg(-r, b.hb - 6, -r, y - 7); seg(r, b.hb - 6, r, y - 7);                          // extension lines
+    const y = -44, r = b.rim;
+    pen(.35, .5); seg(-r, b.hb - 6, -r, y - 7); seg(r, b.hb - 6, r, y - 7);
     pen(.7, .6); seg(-r, y, -22, y); seg(22, y, r, y);
-    pen(.9, .9); seg(-r - 4, y + 4, -r + 4, y - 4); seg(r - 4, y + 4, r + 4, y - 4);                  // tick ends
+    pen(.9, .9); seg(-r - 4, y + 4, -r + 4, y - 4); seg(r - 4, y + 4, r + 4, y - 4);
     label(m, 0, y, String(Math.round(2 * r)), .75);
   }
 
-  // The throat: a short tube out of the bell that the four oral arms grow from.
-  function manubrium(b, t, j) {
-    const top = b.hb * .30, end = b.hb + 52, sway = 5 * Math.sin(t * .5 * j.tempo + j.seed);
-    pen(.55, .7);
-    ctx.beginPath(); ctx.moveTo(-30, top); ctx.bezierCurveTo(-30, b.hb * .8, -18 + sway, b.hb + 4, -22 + sway, end); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(30, top); ctx.bezierCurveTo(30, b.hb * .8, 18 + sway, b.hb + 4, 22 + sway, end); ctx.stroke();
-    pen(.3, .5, HIDDEN); ctx.beginPath(); ctx.ellipse(0, top, 30, 30 * VIEW, 0, 0, 7); ctx.stroke();
-    pen(.5, .6); ctx.beginPath(); ctx.ellipse(sway, end, 22, 22 * VIEW, 0, 0, 7); ctx.stroke();
-    return [sway, end];
-  }
+  // Which way a trailing part points, as an angle on the page (0 = to the right, 1.57 = straight down,
+  // negative = upward), turned into the jellyfish's own frame.
+  const heading = (j, psi) => j.tilt + Math.PI / 2 - psi;
 
-  // An oral arm: a long ribbon with frilled edges. It leaves the throat along the bell's axis, then sinks
-  // (toward the bottom of the page) in big slow curves, twisting as it goes so it shows now its face, now
-  // its edge. Drawn as a drafted surface: centre line, two edges, ribs across, and the frill outside them.
-  function arm(j, t, k, x0, y0, m, c) {
-    const fan = (k - (j.arms - 1) / 2) / ((j.arms - 1) / 2);            // -1 .. 1 across the arms
-    const h = Math.abs(Math.sin(k * 2.4 + j.seed)), len = LENGTH * (.95 + .45 * h), step = len / RIBBON;
-    const sink = .10 + .34 * ((k * 2) % j.arms) / j.arms;                  // where along its length it starts to sink
-    const cx = [], cy = [], lx = [], ly = [], rx = [], ry = [], flx = [], fly = [], frx = [], fry = [], half = [];
-    let x = x0 + fan * 14, y = y0;
-    for (let i = 0; i <= RIBBON; i++) {
-      const s = i / RIBBON;
-      const a = fan * .42 * Math.pow(1 - s, 2) * (1.15 - c)
-        + j.tilt * sstep(sink, sink + .42, s) * (.92 + .12 * Math.sin(t * .3 * j.tempo + k))            // sinking
-        + (.10 + .48 * s) * Math.sin(t * .50 * j.tempo - s * 5.4 + k * 2.1 + j.seed)                    // the long travelling wave
-        + .30 * s * Math.sin(t * .85 * j.tempo - s * 11 + k * 1.3);                                     // a curl toward the tip
-      const nx = Math.cos(a), ny = -Math.sin(a);
-      const twist = s * 6.5 + k * 1.7 - t * .30 * j.tempo;
-      const w = 50 * (1 - .50 * s) * (.30 + .70 * Math.abs(Math.cos(twist))) * Math.min(1, .25 + s * 7);
-      const frill = 11 * (1 - .35 * s) * Math.min(1, s * 9);
-      const fl = w + frill * (.55 + .45 * Math.sin(s * 210 - t * 2.2 * j.tempo + k * 3.1));
-      const fr = w + frill * (.55 + .45 * Math.sin(s * 180 - t * 1.9 * j.tempo + k * 1.3));
-      cx.push(x); cy.push(y); half.push(w);
-      lx.push(x + nx * w); ly.push(y + ny * w); rx.push(x - nx * w); ry.push(y - ny * w);
-      flx.push(x + nx * fl); fly.push(y + ny * fl); frx.push(x - nx * fr); fry.push(y - ny * fr);
-      x += Math.sin(a) * step; y += Math.cos(a) * step;
-    }
-    ctx.beginPath(); smooth(flx, fly); for (let i = RIBBON; i >= 0; i--) ctx.lineTo(frx[i], fry[i]); ctx.closePath();
-    ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.fill();                   // a faint wash so overlapping ribbons separate
-    pen(.22, .45);
-    ctx.beginPath();
-    for (let i = 2; i <= RIBBON; i += 3) { ctx.moveTo(lx[i], ly[i]); ctx.lineTo(rx[i], ry[i]); }       // ribs across the ribbon
-    ctx.stroke();
-    pen(.28, .45);
-    ctx.beginPath();
-    for (let i = 1; i <= RIBBON; i += 1) { ctx.moveTo(lx[i], ly[i]); ctx.lineTo(flx[i], fly[i]); ctx.moveTo(rx[i], ry[i]); ctx.lineTo(frx[i], fry[i]); }   // pleats of the frill
-    ctx.stroke();
-    pen(.55, .6); line(lx, ly); line(rx, ry);                              // where the frill joins the ribbon
-    pen(.90, 1.0); line(flx, fly); line(frx, fry);                         // the frilled edges
-    pen(.45, .55, CENTRE); line(cx, cy);                                   // centre line
-    if (k === 1) for (let i = 20, n = 1; i < RIBBON; i += 25, n++) {       // numbered stations along one arm
-      const nx = (lx[i] - cx[i]) / (half[i] || 1), ny = (ly[i] - cy[i]) / (half[i] || 1);
-      pen(.8, .7, SOLID); seg(lx[i] - nx * (half[i] * 2 + 16), ly[i] - ny * (half[i] * 2 + 16), lx[i] + nx * 16, ly[i] + ny * 16);
-      label(m, lx[i] + nx * 30, ly[i] + ny * 30, String(n).padStart(2, '0'), .8);
-    }
-  }
-
-  // A tentacle: a strand drawn as a dotted line, hanging from under the bell. The strands trail behind
-  // with the arms, then sink; each pulse sends a flick down them.
-  const DOTS = [.1, 3.4];
+  // A tentacle: one long, smooth thread from the rim of the bell. There are only a few, spaced around
+  // the rim, and they are much longer than the arms: they leave the rim outward, then sweep away in
+  // wide, slow arcs, crossing the arms and each other.
+  const DOTS = [.1, 3.2];
   function tentacle(b, j, t, k, az, phase) {
-    const N = 60, len = LENGTH * (.55 + .50 * Math.abs(Math.sin(k * 5.3 + j.seed))), step = len / N;
+    const h1 = Math.abs(Math.sin(k * 12.9898 + j.seed) * 43758.5453) % 1, h2 = Math.abs(Math.sin(k * 78.233 + j.seed) * 12543.123) % 1;
+    const N = 90, len = LENGTH * (1.0 + .6 * h1), step = len / N;
     const xs = [], ys = [];
-    let [x, y] = b.at(Math.PI / 2 * .93, az, SKIRTS[1 + k % 2]);
-    const sink = .06 + .30 * Math.abs(Math.sin(k * 3.7));
+    let [x, y] = b.at(1, az);
+    const a0 = Math.atan2(Math.sin(az), .55 + Math.cos(az) * VIEW);       // out from the rim, and a little back along the body
+    let flow = heading(j, .95 + .95 * h2);                              // where it ends up pointing on the page: between right-and-down and down-and-left
+    while (flow - a0 > Math.PI) flow -= 2 * Math.PI;
+    while (flow - a0 < -Math.PI) flow += 2 * Math.PI;   // turn the short way round
     for (let i = 0; i <= N; i++) {
-      const s = i / N;
+      const s = i / N, turn = sstep(.02, .45, s);
       xs.push(x); ys.push(y);
-      const a = j.tilt * sstep(sink, sink + .5, s) * (.95 + .1 * Math.sin(k))                           // sinking
-        + (.05 + .26 * s) * Math.sin(t * .9 * j.tempo - s * 6.5 + k * 1.7 + j.seed)
-        + .10 * s * Math.sin(t * .37 * j.tempo - s * 3.1 + k)
-        + Math.sin(az) * (.10 + .30 * (1 - s) * (1 - b.c * 1.2 + .5 * Math.sin(phase - s * 4.5)));
+      const a = a0 * (1 - turn) + flow * turn
+        + (.04 + .30 * s) * Math.sin(t * .45 * j.tempo - s * 4.2 + k * 1.7 + j.seed)                    // a wide slow wave
+        + .14 * s * Math.sin(t * .8 * j.tempo - s * 9 + k)
+        + (k % 2 ? 1 : -1) * 1.6 * Math.pow(s, 5)                                                       // a loose curl at the very end
+        + .22 * (1 - s) * (.5 - b.c) + .10 * (1 - s) * Math.sin(phase - s * 4.5);                       // each pulse flicks it
       x += Math.sin(a) * step; y += Math.cos(a) * step;
     }
-    ctx.lineCap = 'round'; pen(.85, 1.5, DOTS); line(xs, ys); ctx.lineCap = 'butt';
+    pen(.80, .85); line(xs, ys);
+    if (k % 3 === 0) { ctx.lineCap = 'round'; pen(.8, 1.2, DOTS); line(xs.map((v, i) => v + 3 * px), ys); ctx.lineCap = 'butt'; }   // a beaded twin on some
+  }
+
+  // The oral arms. In the animal they are four long ribbons that grow from the mouth: joined in one
+  // thick stalk as they leave the bell, then separate. Each has a firm rib down its middle and a thin
+  // membrane on both sides whose edge is gathered into tight, irregular frills. Here they leave the bell
+  // together, arch up and over, then fall down the page, twisting and crossing, and curl at the ends.
+  const VEIL = 260, LINES = 5, FRILLS = 3;                          // points along an arm, fine lines across it
+  const ARMS = [                                         // where it falls to, how far it swings at the bottom, length, width
+    { fall: 1.74, back: .55,  len: 1.95, wide: 1.00, phase: 0.0 },
+    { fall: 1.98, back: -.35, len: 1.70, wide: .92,  phase: 2.1 },
+    { fall: 1.60, back: .30,  len: 1.40, wide: .80,  phase: 4.0 },
+    { fall: 1.86, back: .80,  len: 1.20, wide: .70,  phase: 5.6 },
+  ];
+  function arm(b, j, t, k) {
+    const A = ARMS[k], step = LENGTH * A.len / VEIL, psi0 = j.tilt + Math.PI / 2, side = (k - 1.5) / 1.5;
+    const cx = [], cy = [], nx = [], ny = [], w = [], fl = [[], [], []], fr = [[], [], []];
+    let x = side * 9, y = b.hb * .55;
+    for (let i = 0; i <= VEIL; i++) {
+      const s = i * A.len / VEIL / 1.95;                 // position along the arm, on the longest arm's scale: all share the first stretch
+      const own = sstep(.10, .30, s);                    // 0 while the arms are one stalk, 1 once they have separated
+      const psi = psi0 + (-.62 - psi0) * sstep(0, .17, s)                                               // arch up and over
+        + (A.fall + .62) * sstep(.16 - .03 * side * own, .46 + .05 * side * own, s)                     // then fall
+        + A.back * sstep(.60, 1, s)                                                                     // and swing at the bottom
+        + own * ((.05 + .36 * s) * Math.sin(t * .50 * j.tempo - s * 7.5 + A.phase + j.seed)             // slow travelling wave
+        + .24 * s * Math.sin(t * .85 * j.tempo - s * 15 + A.phase * 1.7))
+        - .10 * b.c * (1 - s);
+      const a = heading(j, psi);
+      cx.push(x); cy.push(y); nx.push(Math.cos(a)); ny.push(-Math.sin(a));
+      const twist = s * 9 + A.phase - t * .30 * j.tempo;
+      const turnOn = (.45 + .55 * Math.abs(Math.cos(twist))) * (1 - sstep(.86, 1, i / VEIL));           // face-on or edge-on as it twists; thins away at the tip
+      const mass = sstep(0, .07, s) * (1 - sstep(.10, .42, s));                                       // the crumpled mass under the bell
+      const half = 24 * A.wide * (1 - .50 * s) * turnOn * (.5 + .5 * sstep(0, .08, s)) * (1 + .5 * mass);
+      const frill = A.wide * (30 * (1 - .45 * s) + 46 * mass) * turnOn * sstep(.01, .08, s);
+      w.push(half);
+      for (let n = 0; n < FRILLS; n++) {                                                               // several frills, one over another
+        const amp = 1 - .27 * n, f = 1 + .23 * n, ph = A.phase * (n + 1) + n * 1.9;
+        fl[n].push(half + frill * amp * (.50 + .30 * Math.sin(s * 165 * f - t * 2.0 * j.tempo + ph * 3) + .20 * Math.sin(s * 71 * f + t * .9 * j.tempo + ph) * Math.sin(s * 23 + k + n)));
+        fr[n].push(half + frill * amp * (.50 + .30 * Math.sin(s * 141 * f - t * 1.7 * j.tempo + ph) + .20 * Math.sin(s * 83 * f + t * .8 * j.tempo + ph * 2) * Math.sin(s * 19 + k * 2 + n)));
+      }
+      x += Math.sin(a) * step; y += Math.cos(a) * step;
+    }
+    const edge = (o, wd) => { const xs = [], ys = []; for (let i = 0; i <= VEIL; i++) { xs.push(cx[i] + nx[i] * wd[i] * o); ys.push(cy[i] + ny[i] * wd[i] * o); } return [xs, ys]; };
+    const L = edge(1, fl[0]), Rr = edge(-1, fr[0]);
+    ctx.beginPath(); smooth(...L); for (let i = VEIL; i >= 0; i--) ctx.lineTo(Rr[0][i], Rr[1][i]); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.24)'; ctx.fill();                   // a faint wash so overlapping arms separate
+    ctx.beginPath();                                                       // the gathered folds of the frill, fanning from the rib
+    for (let i = 4; i <= VEIL; i++) {
+      const lean = 3 * Math.sin(i * .7 + k);                               // folds lean a little, unevenly, like gathered cloth
+      const a = Math.min(VEIL, Math.max(0, Math.round(i + lean))), c2 = Math.min(VEIL, Math.max(0, Math.round(i - lean)));
+      ctx.moveTo(cx[i] + nx[i] * w[i], cy[i] + ny[i] * w[i]); ctx.lineTo(L[0][a], L[1][a]);
+      ctx.moveTo(cx[i] - nx[i] * w[i], cy[i] - ny[i] * w[i]); ctx.lineTo(Rr[0][c2], Rr[1][c2]);
+    }
+    pen(.20, .4); ctx.stroke();
+    ctx.beginPath();                                                       // fine lines along the rib
+    for (let n = 0; n < LINES; n++) smooth(...edge(-1 + 2 * (n + .5) / LINES, w));
+    pen(.22, .4); ctx.stroke();
+    pen(.60, .7); line(...edge(1, w)); line(...edge(-1, w));               // the rib, where the membrane joins it
+    ctx.lineCap = 'round'; pen(.75, 1.1, DOTS); line(cx, cy); ctx.lineCap = 'butt';   // beaded line down the middle
+    for (let n = FRILLS - 1; n >= 0; n--) {                                // the frilled edges: inner ones lighter, the outer one crisp
+      pen(n ? .62 - .12 * n : .95, n ? .7 : 1.1);
+      line(...(n ? edge(1, fl[n]) : L)); line(...(n ? edge(-1, fr[n]) : Rr));
+    }
   }
 
   function jelly(j, t) {
@@ -208,16 +235,11 @@
     px = dpr / u;
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     const b = bellAt(c, t, j.tempo);
-    const back = [], front = [];
-    for (let k = 0; k < j.tentacles; k++) {
-      const az = (k + .5) / j.tentacles * Math.PI * 2;
-      (Math.cos(az) < 0 ? back : front).push([k, az]);
-    }
-    for (const [k, az] of back) tentacle(b, j, t, k, az, phase);
-    const [mx, my] = manubrium(b, t, j);
-    for (let k = 0; k < j.arms; k++) arm(j, t, k, mx, my, m, c);
+    const around = k => (k + .5) / j.tentacles * 2 * Math.PI;
+    for (let k = 0; k < j.tentacles; k++) if (Math.cos(around(k)) < 0) tentacle(b, j, t, k, around(k), phase);   // those on the far side
+    for (let k = ARMS.length - 1; k >= 0; k--) arm(b, j, t, k);
     bell(b, m);
-    for (const [k, az] of front) tentacle(b, j, t, k, az, phase);
+    for (let k = 0; k < j.tentacles; k++) if (Math.cos(around(k)) >= 0) tentacle(b, j, t, k, around(k), phase);
     ctx.setLineDash([]);
   }
 
