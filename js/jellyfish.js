@@ -46,15 +46,14 @@
   const canvas = document.getElementById('jellies');
   if (!canvas) return;
   let ctx = canvas.getContext('2d');
-  const front = ctx, sheets = [];                         // each faint one has its own sheet, laid behind the main one; the browser blends them
-  let tick = 0;
+  const front = ctx; let back = null;                      // the faint ones share one sheet, laid behind the main one
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let W = 0, H = 0, dpr = 1, start = performance.now();
   const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
   function resize() {
     const r = canvas.getBoundingClientRect();
-    dpr = Math.min(devicePixelRatio || 1, cap);
+    dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt((+new URLSearchParams(location.search).get('px') || 3.2e6) / Math.max(1, r.width * r.height)));   // sharp, but never more pixels than can be redrawn smoothly
     W = r.width; H = r.height;
     canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr));
   }
@@ -74,6 +73,17 @@
   }
   function line(xs, ys) { ctx.beginPath(); smooth(xs, ys); ctx.stroke(); }
   function seg(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+  // Rows of dots. Each row has a fixed number of dots at fixed places along its line, so the dots ride
+  // with the line as it moves. All the dots of one call are filled together.
+  function dotsBegin() { ctx.beginPath(); }
+  function dot(x, y, r) { ctx.rect(x - r * .89, y - r * .89, r * 1.78, r * 1.78); }   // at this size a square reads as a round dot, and draws far faster
+  function dotRow(xs, ys, i0, i1, count, r, dx) {         // along the points i0..i1 of a line
+    for (let n = 0; n < count; n++) {
+      const f = i0 + (i1 - i0) * (n + .5) / count, i = Math.min(i1 - 1, Math.floor(f)), g = f - i;
+      dot(xs[i] + (xs[i + 1] - xs[i]) * g + (dx || 0), ys[i] + (ys[i + 1] - ys[i]) * g, r);
+    }
+  }
+  function dotsEnd(alpha) { ctx.fillStyle = `rgba(${INK},${alpha})`; ctx.fill(); }
   function curve(f, n, from, to) {                       // points of f(u) for u from..to
     const xs = [], ys = [];
     for (let i = 0; i <= n; i++) { const p = f(from + (to - from) * i / n); xs.push(p[0]); ys.push(p[1]); }
@@ -123,9 +133,13 @@
         for (let n = 0; n < k.pleats; n++) { const phi = (n + .5) / k.pleats * 2 * Math.PI; if ((Math.cos(phi) >= 0) === near) smooth(...curve(u => b.at(u, phi, k), 8, .03, 1)); }
         pen(near ? .17 : .11, .4); ctx.stroke();
       }
-      ctx.beginPath();                                   // every so often a pleat is beaded: a row of dots
-      for (let n = 0; n < k.pleats; n += 7) { const phi = (n + .5) / k.pleats * 2 * Math.PI; smooth(...curve(u => b.at(u, phi, k), 8, .10, .96)); }
-      ctx.lineCap = 'round'; pen(.55, 1.05, DOTS); ctx.stroke(); ctx.lineCap = 'butt';
+      dotsBegin();                                       // every so often a pleat is beaded: a row of dots
+      const beads = Math.max(4, Math.round(TALL * k.hem * 1.25 / (3.3 * px)));
+      for (let n = 0; n < k.pleats; n += 7) {
+        const phi = (n + .5) / k.pleats * 2 * Math.PI;
+        const [xs, ys] = curve(u => b.at(u, phi, k), 16, .10, .96); dotRow(xs, ys, 0, 16, beads, .53 * px);
+      }
+      dotsEnd(.55);
       pen(.15, .45);
       for (const q of [.55, .80]) { const [xs, ys] = curve(u => b.at(q, u, k), 100, 0, 2 * Math.PI); ctx.beginPath(); smooth(xs, ys); ctx.closePath(); ctx.stroke(); }   // faint seams around the tier
       pen(.50, .7); ctx.beginPath(); smooth(...hem); ctx.closePath(); ctx.stroke();                  // the hem, a soft line all the way round
@@ -148,7 +162,6 @@
   //   side    which side of the bell it starts on  from, via, to   the direction it starts in, bends to, ends in
   //   bend    how far along it bends (0..1)       len             its length
   //   near    perspective: above 1 it comes toward us and thickens along its length, below 1 it recedes and thins
-  const DOTS = [.1, 3.2];
   const TENTACLE_SETS = [[
     { side: 2.6,  from: 1.75, via: 1.50, to: 1.95, bend: .45, len: 1.05, near: 1.6 },                // hanging from the left of the rim
     { side: 2.1,  from: 1.45, via: 1.80, to: 1.30, bend: .40, len: 1.20, near: .5 },
@@ -192,7 +205,7 @@
     for (let n = 0; n < PARTS; n++) {
       const f = (n + .5) / PARTS, grow = 1 + (T.near - 1) * f, i0 = Math.floor(n * N / PARTS), i1 = Math.min(N, Math.floor((n + 1) * N / PARTS) + 1);
       pen(Math.min(.62, .30 + .12 * grow), .55 * grow); line(xs.slice(i0, i1 + 1), ys.slice(i0, i1 + 1));
-      if (T.beads) { ctx.lineCap = 'round'; pen(.7, .9 * Math.max(.8, grow)); ctx.setLineDash([.1 * px, 3.2 * Math.max(1, grow * .8) * px]); line(xs.slice(i0, i1 + 1).map(v => v + 3 * grow * px), ys.slice(i0, i1 + 1)); ctx.lineCap = 'butt'; }
+      if (T.beads) { dotsBegin(); dotRow(xs, ys, i0, Math.min(N, Math.floor((n + 1) * N / PARTS)), Math.max(1, Math.round(LENGTH * T.len / PARTS / (3.3 * Math.max(1, grow * .8) * px))), .45 * Math.max(.8, grow) * px, 3 * grow * px); dotsEnd(.7); }
     }
   }
 
@@ -258,7 +271,7 @@
     for (let n = 0; n < LINES; n++) smooth(...edge(-1 + 2 * (n + .5) / LINES, w));
     pen(.22, .4); ctx.stroke();
     pen(.40, .55); line(...edge(1, w)); line(...edge(-1, w));               // the rib, where the membrane joins it
-    ctx.lineCap = 'round'; pen(.75, 1.1, DOTS); line(cx, cy); ctx.lineCap = 'butt';   // beaded line down the middle
+    dotsBegin(); dotRow(cx, cy, 0, VEIL, Math.max(8, Math.round(LENGTH * A.len / (3.3 * px))), .55 * px); dotsEnd(.75);   // beaded line down the middle
     for (let n = FRILLS - 1; n >= 0; n--) {                                // the frilled edges: inner ones lighter, the outer one crisp
       pen(.50 - .10 * n, n ? .55 : .7);
       line(...(n ? edge(1, fl[n]) : L)); line(...(n ? edge(-1, fr[n]) : Rr));
@@ -348,42 +361,43 @@
   }
   function draw(t, fresh) {
     t = 2 + t * PACE;
-    // the faint ones move slowly: each frame only one of them is redrawn, on its own sheet at lower resolution
+    // The faint ones are drawn once, all on one sheet laid behind the main one, and then left alone: a finished
+    // sheet costs nothing to show. Only the main jellyfish is redrawn each frame.
     const keep = dpr; dpr = Math.min(dpr, 1);
     const w = Math.max(1, Math.round(W * dpr)), h = Math.max(1, Math.round(H * dpr));
-    BEHIND.forEach((j, n) => {
-      let c = sheets[n];
-      if (!c) {
-        c = sheets[n] = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true');
-        c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:0;transition:opacity 2.5s ease';
-        canvas.before(c); reveal(c, j.ink);
-      }
-      const stale = c.width !== w || c.height !== h;
-      if (!(fresh || stale || tick % BEHIND.length === n)) return;
-      if (stale) { c.width = w; c.height = h; }
-      ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
-      one(j, 2 + (t - 2) * .6);                          // the faint ones run on a slower clock still
-    });
-    tick++; ctx = front; dpr = keep;
+    if (BEHIND.length && !back) {
+      back = document.createElement('canvas'); back.setAttribute('aria-hidden', 'true');
+      back.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:0;transition:opacity 2.5s ease';
+      canvas.before(back); reveal(back, 1);
+      if (!reduce.matches && back.animate) back.animate(
+        [{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(-14px,-9px) scale(1.02)' }],
+        { duration: 38000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    }
+    if (back && (fresh || back.width !== w || back.height !== h)) {
+      back.width = w; back.height = h;
+      const all = back.getContext('2d'), tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      BEHIND.forEach((j, n) => {
+        ctx = tmp.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+        one(j, 2 + n * 1.7);                             // each caught at a different moment of its beat
+        all.globalAlpha = j.ink; all.drawImage(tmp, 0, 0);
+      });
+    }
+    ctx = front; dpr = keep;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const j of JELLIES) one(j, t);
     rulers();
   }
 
-  // If the computer can't keep up, draw at a lower resolution instead of stuttering.
-  let slow = 0, cap = 2, last = 0;
   function frame(now) {
     if (!document.hidden) {
       draw(reduce.matches ? 3 : (now - start) / 1000);
-      slow = last && now - last > 30 ? slow + 1 : 0;   // frames arriving slower than about 33 a second
-      if (slow > 30 && cap > 1) { cap = 1; slow = 0; resize(); }
     }
-    last = now;
     if (!reduce.matches) requestAnimationFrame(frame);
   }
   new ResizeObserver(() => { resize(); draw(reduce.matches ? 3 : (performance.now() - start) / 1000, true); }).observe(canvas);
   reduce.addEventListener('change', () => { if (!reduce.matches) requestAnimationFrame(frame); });
   resize(); requestAnimationFrame(frame);
-  window.jelliesAt = t => draw(t, true);                     // for making still captures
+  window.jelliesAt = (t, fresh = true) => draw(t, fresh);                    // for making still captures
 })();
