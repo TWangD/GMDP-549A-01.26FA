@@ -1,14 +1,10 @@
-// Landing page: a jellyfish drawn as a moving technical drafting, in ink hairlines only.
-//   bell        a rounded veil in three tiers, seen at three quarters from below so we look into it. Each tier is hundreds of fine pleat
-//               lines from its top to a crisp wavy hem, a few of them beaded, so tone comes from how
-//               closely the lines crowd. It gathers in and opens out to swim.
-//   oral arms   four long ribbons from the mouth, joined in one stalk at first: a firm rib with a thin
-//               membrane gathered into layers of tight frills, thickest in a crumpled mass by the mouth. They arch up and over, then fall
-//               down the page, twisting and crossing
-//   tentacles   six long smooth threads from the rim, each sweeping off the page; the ones that come
-//               toward us thicken, the ones that recede thin away
-//   drafting    fine ink lines only; far hems dashed as hidden lines
-// Everything is drawn fresh each frame. Units: see R and TALL below.
+// Landing page: jellyfish drawn as a moving technical drafting, in fine ink lines only.
+//   bell        a rounded veil in three tiers: hundreds of fine pleat lines down to a wavy hem, a few of them beaded
+//   oral arms   four long ribbons from the mouth: a firm rib with a thin membrane gathered into layers of frills
+//   tentacles   long smooth threads from the rim, hanging in slack curves
+//   drafting    on the main one: centre line, plumb line and lean arcs, construction ellipse, station ticks;
+//               ruler ticks on the window's top and left edges and a scale bar bottom right. No figures.
+// One main jellyfish (FRONT) and several faint ones behind it (GHOSTS). Everything is drawn fresh as it moves.
 (() => {
   'use strict';
 

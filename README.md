@@ -8,7 +8,7 @@ Archive of GMDP-549A-01.26FA work. Live site: https://twangd.github.io/GMDP-549A
 | `/` (`index.html`) | Placeholder landing page: a card per project (thumbnails in `thumbs/`) | https://twangd.github.io/GMDP-549A-01.26FA/ |
 | `project-1/` | GMDP-549A-01.26FA Project 1: Castaic Lake motion poster | https://twangd.github.io/GMDP-549A-01.26FA/project-1/ |
 | `project-3/` | GMDP-549A-01.26FA Project 3: INDEX / INSTRUCTION poster (P3 Drawing Systems) | https://twangd.github.io/GMDP-549A-01.26FA/project-3/ |
-| `js/jellyfish.js` | Draws and animates the landing page's jellyfish live on a full-window canvas, as technical-drafting linework (pleated bell, frilled oral arms, long tentacles); the `JELLIES` list at the top sets where, how big and which way it points | |
+| `js/jellyfish.js` | Draws and animates the landing page's jellyfish live behind the page, as technical-drafting linework: one main jellyfish (`FRONT`) with drafting marks, and faint ones behind it (`GHOSTS`); those two tables at the top set where each sits, how big, which way it points and how strong its ink is | |
 | `tools/` | Scripts that generated Project 3's graphics | |
 
 ### project-1/
