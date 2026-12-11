@@ -14,9 +14,17 @@
 
   // x, y: where the top of the bell sits, as a fraction of the window. size: scale. tilt: which way the
   // bell points (0 = straight up, -1.57 = to the left). tempo: speed.
-  const JELLIES = [
-    { x: .10, y: .39, size: .95, tilt: -1.02, tempo: .62, seed: 2.6 },
-  ];
+  // Two studies. The page shows the first; add ?pose=2 to the address to see the second.
+  //   1  the bell at the left seen at three quarters, arms arching over and falling at the right
+  //   2  the bell seen from below, the arms hanging as one crumpled frilly column, tentacles hanging loose
+  const POSE2 = new URLSearchParams(location.search).get('pose') === '2';
+  const JELLIES = POSE2
+    ? [{ x: .33, y: .27, size: 1.0, tilt: -.55, tempo: .62, seed: 2.6 }]
+    : [{ x: .10, y: .39, size: .95, tilt: -1.02, tempo: .62, seed: 2.6 }];
+  // how the arms leave the bell: the direction they lift to (null = straight out of the mouth), where along their
+  // length they turn to fall, how big the crumpled mass by the mouth is and how far down it reaches, the bell's turn toward us
+  const POSE = POSE2 ? { lift: null, turn: [.16, .50], crumple: 1.2, massEnd: .80, longest: 1.55, view: .72 }
+                     : { lift: -.36, turn: [.26, .62], crumple: 1, massEnd: .42, longest: 2.45, view: .60 };
   const LENGTH = 960;        // units that `size: 1` fits into the window height
   const R = 262, TALL = 250; // open bell: radius of its hem and its height
   let VIEW = -.62;           // how far the bell is turned toward us (0 = exactly side-on; negative = we look up into its opening). It drifts.
@@ -127,7 +135,16 @@
   //   bend    how far along it bends (0..1)       len             its length
   //   near    perspective: above 1 it comes toward us and thickens along its length, below 1 it recedes and thins
   const DOTS = [.1, 3.2];
-  const TENTACLES = [
+  const TENTACLES = POSE2 ? [
+    { side: 2.6,  from: 1.75, via: 1.50, to: 1.95, bend: .45, len: 1.05, near: 1.6 },                // hanging from the left of the rim
+    { side: 2.1,  from: 1.45, via: 1.80, to: 1.30, bend: .40, len: 1.20, near: .5 },
+    { side: 1.7,  from: 1.70, via: 1.35, to: 1.75, bend: .50, len: 1.25, near: 2.0, beads: true },
+    { side: 1.2,  from: 1.50, via: 1.85, to: 1.45, bend: .45, len: 1.15, near: .45 },
+    { side: .7,   from: 1.30, via: 1.70, to: 2.05, bend: .40, len: 1.30, near: 1.5 },                // crossing in front of the arms
+    { side: .2,   from: 1.15, via: 1.55, to: 1.20, bend: .50, len: 1.20, near: .4, beads: true },
+    { side: -.2,  from: 1.00, via: 1.50, to: .85,  bend: .40, len: 1.35, near: 1.8 },                // from the right of the rim, trailing away right
+    { side: -.6,  from: .90,  via: 1.30, to: .60,  bend: .45, len: 1.10, near: .4 },
+  ] : [
     { side: -1.9, from: .25,  via: -.60, to: -1.75, bend: .40, len: .62, near: .45 },                 // along the top of the bell, then up through the title and off the top
     { side: 3.0,  from: -2.1, via: -2.05, to: -1.9, bend: .50, len: .30, near: 1.8 },                 // straight off the left edge
     { side: 2.2,  from: 2.3,  via: 1.9,  to: 2.6,   bend: .50, len: .60, near: 2.2, beads: true },    // down and off the bottom left
@@ -136,7 +153,7 @@
     { side: -1.0, from: -.70, via: -.35, to: -.10,  bend: .55, len: 1.40, near: .35, beads: true },    // high across the page, off the top right
   ];
   function tentacle(b, j, t, k, phase) {
-    const T = TENTACLES[k], N = 120, step = LENGTH * T.len / N;
+    const T = TENTACLES[k], N = 170, step = LENGTH * T.len / N;
     const xs = [], ys = [];
     // it starts at the point of the rim that lies furthest toward `side` (a direction on the page)
     const want = heading(j, T.side), wx = Math.sin(want), wy = Math.cos(want);
@@ -146,6 +163,7 @@
       const s = i / N;
       xs.push(x); ys.push(y);
       const psi = T.from + (T.via - T.from) * sstep(0, T.bend, s) + (T.to - T.via) * sstep(T.bend, T.bend + (1 - T.bend) * .5, s)
+        + sstep(0, .25, s) * (.26 * Math.sin(s * 3.4 + k * 2.3 + .10 * t) + .15 * Math.sin(s * 7.9 + k * 4.1 - .14 * t) + .07 * Math.sin(s * 15 + k * 1.3))   // slack: it hangs in loose uneven curves
         + (.02 + .10 * s) * Math.sin(t * .45 * j.tempo - s * 5 + k * 1.7 + j.seed)                      // a wide slow wave
         + .04 * Math.sin(t * .8 * j.tempo - s * 11 + k)
         + .16 * (1 - s) * (1 - s) * (.5 - b.c) + .07 * (1 - s) * Math.sin(phase - s * 5);               // each pulse flicks it
@@ -165,7 +183,13 @@
   // membrane on both sides whose edge is gathered into tight, irregular frills. Here they leave the bell
   // together, arch up and over, then fall down the page, twisting and crossing, and curl at the ends.
   const VEIL = 320, LINES = 5, FRILLS = 3;                          // points along an arm, fine lines across it
-  const ARMS = [                                         // where it falls to, how far it swings at the bottom, length, width
+  const WARP = POSE2 ? 3.2 : 1.3;                        // how unevenly the frills are spaced
+  const ARMS = POSE2 ? [
+    { fall: 1.60, back: 1.30, len: 1.55, wide: 1.15, phase: 0.0 },       // the main column: down, then sweeping to the lower left
+    { fall: 1.30, back: .75,  len: 1.30, wide: 1.05, phase: 2.1 },
+    { fall: 2.05, back: .70, len: 1.15, wide: .95, phase: 4.0 },
+    { fall: 2.55, back: .45,  len: 1.20, wide: .85,  phase: 5.6 },       // one trails away to the left
+  ] : [                                         // where it falls to, how far it swings at the bottom, length, width
     { fall: 1.74, back: .55,  len: 2.45, wide: 1.00, phase: 0.0 },
     { fall: 1.98, back: -.35, len: 2.15, wide: .92,  phase: 2.1 },
     { fall: 1.60, back: .30,  len: 1.80, wide: .80,  phase: 4.0 },
@@ -176,10 +200,11 @@
     const cx = [], cy = [], nx = [], ny = [], w = [], fl = [[], [], []], fr = [[], [], []];
     let x = side * 9, y = b.hb * .30;
     for (let i = 0; i <= VEIL; i++) {
-      const s = i * A.len / VEIL / 2.45;                 // position along the arm, on the longest arm's scale: all share the first stretch
+      const s = i * A.len / VEIL / POSE.longest;                 // position along the arm, on the longest arm's scale: all share the first stretch
       const own = sstep(.10, .30, s);                    // 0 while the arms are one stalk, 1 once they have separated
-      const psi = psi0 + (-.36 - psi0) * sstep(.02, .24, s)                                              // arch up and over
-        + (A.fall + .36) * sstep(.26 + .09 * side * own, .62 + .12 * side * own, s)                     // run across the page, then fall
+      const lift = POSE.lift === null ? psi0 : POSE.lift;
+      const psi = psi0 + (lift - psi0) * sstep(.02, .24, s)                                              // arch up and over
+        + (A.fall - lift) * sstep(POSE.turn[0] + .09 * side * own, POSE.turn[1] + .12 * side * own, s)                     // run across the page, then fall
         + A.back * sstep(.74, 1, s)                                                                     // and swing at the bottom
         + own * ((.05 + .36 * s) * Math.sin(t * .50 * j.tempo - s * 7.5 + A.phase + j.seed)             // slow travelling wave
         + .24 * s * Math.sin(t * .85 * j.tempo - s * 15 + A.phase * 1.7))
@@ -188,14 +213,14 @@
       cx.push(x); cy.push(y); nx.push(Math.cos(a)); ny.push(-Math.sin(a));
       const twist = s * 9 + A.phase - t * .30 * j.tempo;
       const turnOn = (.45 + .55 * Math.abs(Math.cos(twist))) * (1 - sstep(.86, 1, i / VEIL));           // face-on or edge-on as it twists; thins away at the tip
-      const mass = sstep(0, .07, s) * (1 - sstep(.10, .42, s));                                       // the crumpled mass under the bell
+      const mass = POSE.crumple * sstep(0, .07, s) * (1 - sstep(.10, POSE.massEnd, s));                                       // the crumpled mass under the bell
       const half = 24 * A.wide * (1 - .50 * s) * turnOn * sstep(0, .10, s) * (1 + .5 * mass);
       const frill = A.wide * (30 * (1 - .45 * s) + 46 * mass) * turnOn * sstep(.01, .08, s);
       w.push(half);
       for (let n = 0; n < FRILLS; n++) {                                                               // several frills, one over another
         const amp = 1 - .27 * n, f = 1 + .23 * n, ph = A.phase * (n + 1) + n * 1.9;
-        fl[n].push(half + frill * amp * (.50 + .30 * Math.sin(s * 165 * f - t * 2.0 * j.tempo + ph * 3) + .20 * Math.sin(s * 71 * f + t * .9 * j.tempo + ph) * Math.sin(s * 23 + k + n)));
-        fr[n].push(half + frill * amp * (.50 + .30 * Math.sin(s * 141 * f - t * 1.7 * j.tempo + ph) + .20 * Math.sin(s * 83 * f + t * .8 * j.tempo + ph * 2) * Math.sin(s * 19 + k * 2 + n)));
+        fl[n].push(half + frill * amp * (.50 + .30 * Math.sin(s * 165 * f - t * 2.0 * j.tempo + ph * 3 + WARP * Math.sin(s * 37 + k * 2 + n)) + .20 * Math.sin(s * 71 * f + t * .9 * j.tempo + ph) * Math.sin(s * 23 + k + n)));
+        fr[n].push(half + frill * amp * (.50 + .30 * Math.sin(s * 141 * f - t * 1.7 * j.tempo + ph + WARP * Math.sin(s * 29 + k + n * 2)) + .20 * Math.sin(s * 83 * f + t * .8 * j.tempo + ph * 2) * Math.sin(s * 19 + k * 2 + n)));
       }
       x += Math.sin(a) * step; y += Math.cos(a) * step;
     }
@@ -228,7 +253,7 @@
     const c = beat < .32 ? sstep(0, .32, beat) : 1 - sstep(.32, 1, beat);     // a quick squeeze, then a slow relax
     const glide = Math.sin(Math.PI * Math.min(1, beat / .7));                 // the push forward that each squeeze gives
     const tilt = j.tilt + .10 * Math.sin(t * .21 + j.seed);
-    VIEW = -(.60 + .10 * Math.sin(t * .17 + j.seed * 3));     // the bell slowly rolls toward us and away
+    VIEW = -(POSE.view + .10 * Math.sin(t * .17 + j.seed * 3));     // the bell slowly rolls toward us and away
     const cos = Math.cos(tilt) * u, sin = Math.sin(tilt) * u;
     const cx = (j.x + .012 * Math.sin(t * .13 + j.seed)) * W * dpr + 12 * glide * sin;
     const cy = (j.y + .020 * Math.sin(t * .09 + j.seed * 2)) * H * dpr - 12 * glide * cos;
