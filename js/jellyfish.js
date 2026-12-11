@@ -3,9 +3,9 @@
 //               lines from its top to a crisp wavy hem, a few of them beaded, so tone comes from how
 //               closely the lines crowd. It gathers in and opens out to swim.
 //   oral arms   four long ribbons from the mouth, joined in one stalk at first: a firm rib with a thin
-//               membrane gathered into layers of tight frills, thickest in a crumpled mass by the mouth. They arch up and over, then fall
-//               down the page, twisting and crossing
-//   tentacles   seven long smooth threads from the rim, each sweeping off the page; the ones that come
+//               membrane gathered into layers of tight frills, thickest in a crumpled mass by the mouth. They run across under the title, then
+//               stream down the diagonal and off the bottom right corner, twisting and crossing
+//   tentacles   six smooth threads rooted on the rim; four gather into the stream of the arms; the ones that come
 //               toward us thicken, the ones that recede thin away
 //   drafting    fine ink lines only; far hems dashed as hidden lines
 // Everything is drawn fresh each frame. Units: see R and TALL below.
@@ -15,7 +15,7 @@
   // x, y: where the top of the bell sits, as a fraction of the window. size: scale. tilt: which way the
   // bell points (0 = straight up, -1.57 = to the left). tempo: speed.
   const JELLIES = [
-    { x: .10, y: .39, size: .95, tilt: -1.02, tempo: .62, seed: 2.6 },
+    { x: .06, y: .19, size: .95, tilt: -1.02, tempo: .62, seed: 2.6 },
   ];
   const LENGTH = 960;        // units that `size: 1` fits into the window height
   const R = 262, TALL = 250; // open bell: radius of its hem and its height
@@ -128,13 +128,12 @@
   //   near    perspective: above 1 it comes toward us and thickens along its length, below 1 it recedes and thins
   const DOTS = [.1, 3.2];
   const TENTACLES = [
-    { side: -2.7, from: -.40, via: -.03, to: 1.00,  bend: .34, len: 2.25, near: 3.4, beads: true },   // the long one: over the bell, across the page, off the bottom right corner
-    { side: -1.9, from: .25,  via: -.60, to: -1.75, bend: .40, len: .62, near: .45 },                 // along the top of the bell, then up through the title and off the top
-    { side: 3.0,  from: -2.1, via: -2.05, to: -1.9, bend: .50, len: .30, near: 1.8 },                 // straight off the left edge
-    { side: 2.2,  from: 2.3,  via: 1.9,  to: 2.6,   bend: .50, len: .60, near: 2.2, beads: true },    // down and off the bottom left
-    { side: 1.4,  from: 1.4,  via: .70,  to: 1.30,  bend: .40, len: 1.10, near: .5 },                  // under the arms and off the bottom
-    { side: .5,   from: .20,  via: -.20, to: .50,   bend: .50, len: 1.50, near: .4 },                  // far away to the right, off the right edge
-    { side: -1.0, from: -.70, via: -.35, to: -.10,  bend: .55, len: 1.40, near: .35, beads: true },    // high across the page, off the top right
+    { side: -.55, from: .80,  via: .26,  to: 1.02, bend: .16, turn: [.40, .64], len: 2.20, near: 2.2, beads: true },  // from the upper rim: rides above the arms, then down their outside to the bottom right
+    { side: .45,  from: .45,  via: .00,  to: .86, bend: .12, turn: [.28, .56], len: 2.00, near: .45 },               // from the rim beside the arms, inside the stream
+    { side: 1.15, from: -.05, via: -.30, to: .90, bend: .10, turn: [.20, .58], len: 2.00, near: .40 },               // from the lower rim, swings in under the arms
+    { side: 1.75, from: -.10, via: -.42, to: .84, bend: .10, turn: [.18, .60], len: 2.00, near: 1.7, beads: true },  // drops from the bottom of the rim, then joins the flow underneath
+    { side: 2.5,  from: 2.2,  via: 1.75, to: 1.50, bend: .50, turn: [.5, .9],  len: .80, near: 1.6 },                // off the bottom left
+    { side: -1.4, from: -1.1, via: -.55, to: -.15, bend: .45, turn: [.45, .8], len: .55, near: .45 },                // up through the title, off the top
   ];
   function tentacle(b, j, t, k, phase) {
     const T = TENTACLES[k], N = 120, step = LENGTH * T.len / N;
@@ -146,7 +145,7 @@
     for (let i = 0; i <= N; i++) {
       const s = i / N;
       xs.push(x); ys.push(y);
-      const psi = T.from + (T.via - T.from) * sstep(0, T.bend, s) + (T.to - T.via) * sstep(T.bend, T.bend + (1 - T.bend) * .5, s)
+      const psi = T.from + (T.via - T.from) * sstep(0, T.bend, s) + (T.to - T.via) * sstep(T.turn[0], T.turn[1], s)
         + (.02 + .10 * s) * Math.sin(t * .45 * j.tempo - s * 5 + k * 1.7 + j.seed)                      // a wide slow wave
         + .04 * Math.sin(t * .8 * j.tempo - s * 11 + k)
         + .16 * (1 - s) * (1 - s) * (.5 - b.c) + .07 * (1 - s) * Math.sin(phase - s * 5);               // each pulse flicks it
@@ -164,13 +163,13 @@
   // The oral arms. In the animal they are four long ribbons that grow from the mouth: joined in one
   // thick stalk as they leave the bell, then separate. Each has a firm rib down its middle and a thin
   // membrane on both sides whose edge is gathered into tight, irregular frills. Here they leave the bell
-  // together, arch up and over, then fall down the page, twisting and crossing, and curl at the ends.
+  // together, run across the page, then stream down to the bottom right corner, twisting and crossing.
   const VEIL = 320, LINES = 5, FRILLS = 3;                          // points along an arm, fine lines across it
-  const ARMS = [                                         // where it falls to, how far it swings at the bottom, length, width
-    { fall: 1.74, back: .55,  len: 2.45, wide: 1.00, phase: 0.0 },
-    { fall: 1.98, back: -.35, len: 2.15, wide: .92,  phase: 2.1 },
-    { fall: 1.60, back: .30,  len: 1.80, wide: .80,  phase: 4.0 },
-    { fall: 1.86, back: .80,  len: 1.50, wide: .70,  phase: 5.6 },
+  const ARMS = [                                         // the diagonal it streams along, how far it swings at the end, length, width
+    { fall: .78, back: -.22, len: 2.45, wide: 1.00, phase: 0.0 },
+    { fall: .98, back: -.30, len: 2.20, wide: .92,  phase: 2.1 },
+    { fall: .62, back: .18,  len: 2.30, wide: .84,  phase: 4.0 },
+    { fall: 1.16, back: -.38, len: 1.75, wide: .72,  phase: 5.6 },
   ];
   function arm(b, j, t, k) {
     const A = ARMS[k], step = LENGTH * A.len / VEIL, psi0 = j.tilt + Math.PI / 2, side = (k - 1.5) / 1.5;
@@ -179,8 +178,8 @@
     for (let i = 0; i <= VEIL; i++) {
       const s = i * A.len / VEIL / 2.45;                 // position along the arm, on the longest arm's scale: all share the first stretch
       const own = sstep(.10, .30, s);                    // 0 while the arms are one stalk, 1 once they have separated
-      const psi = psi0 + (-.36 - psi0) * sstep(.02, .24, s)                                              // arch up and over
-        + (A.fall + .36) * sstep(.26 + .09 * side * own, .62 + .12 * side * own, s)                     // run across the page, then fall
+      const psi = psi0 + (-.12 - psi0) * sstep(.02, .22, s)                                              // lift and run across under the title
+        + (A.fall + .12) * sstep(.20 + .07 * side * own, .50 + .10 * side * own, s)                     // then stream down the diagonal to the bottom right
         + A.back * sstep(.74, 1, s)                                                                     // and swing at the bottom
         + own * ((.05 + .36 * s) * Math.sin(t * .50 * j.tempo - s * 7.5 + A.phase + j.seed)             // slow travelling wave
         + .24 * s * Math.sin(t * .85 * j.tempo - s * 15 + A.phase * 1.7))
