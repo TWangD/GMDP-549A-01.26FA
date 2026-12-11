@@ -5,16 +5,17 @@
 //   oral arms   four long ribbons from the mouth, joined in one stalk at first: a firm rib with a thin
 //               membrane gathered into layers of tight frills, thickest in a crumpled mass by the mouth. They arch up and over, then fall
 //               down the page, twisting and crossing
-//   tentacles   eight long smooth threads from the rim that sweep away in wide arcs
+//   tentacles   seven long smooth threads from the rim, each sweeping off the page; the ones that come
+//               toward us thicken, the ones that recede thin away
 //   drafting    fine ink lines only; far hems dashed as hidden lines
 // Everything is drawn fresh each frame. Units: see R and TALL below.
 (() => {
   'use strict';
 
   // x, y: where the top of the bell sits, as a fraction of the window. size: scale. tilt: which way the
-  // bell points (0 = straight up, -1.57 = to the left). tempo: speed. tentacles: how many.
+  // bell points (0 = straight up, -1.57 = to the left). tempo: speed.
   const JELLIES = [
-    { x: .10, y: .39, size: .95, tilt: -1.02, tempo: .62, tentacles: 8, seed: 2.6 },
+    { x: .10, y: .39, size: .95, tilt: -1.02, tempo: .62, seed: 2.6 },
   ];
   const LENGTH = 960;        // units that `size: 1` fits into the window height
   const R = 262, TALL = 250; // open bell: radius of its hem and its height
@@ -120,31 +121,44 @@
   // negative = upward), turned into the jellyfish's own frame.
   const heading = (j, psi) => j.tilt + Math.PI / 2 - psi;
 
-  // A tentacle: one long, smooth thread from the rim of the bell. There are only a few, spaced around
-  // the rim, and they are much longer than the arms: they leave the rim outward, then sweep away in
-  // wide, slow arcs, crossing the arms and each other.
+  // The tentacles: a few long, smooth threads from the rim, each with its own planned sweep that carries it
+  // off the page. Directions are angles on the page: 0 = to the right, 1.57 = straight down, -1.57 = up.
+  //   side    which side of the bell it starts on  from, via, to   the direction it starts in, bends to, ends in
+  //   bend    how far along it bends (0..1)       len             its length
+  //   near    perspective: above 1 it comes toward us and thickens along its length, below 1 it recedes and thins
   const DOTS = [.1, 3.2];
-  function tentacle(b, j, t, k, az, phase) {
-    const h1 = Math.abs(Math.sin(k * 12.9898 + j.seed) * 43758.5453) % 1, h2 = Math.abs(Math.sin(k * 78.233 + j.seed) * 12543.123) % 1;
-    const N = 90, len = LENGTH * (1.0 + .7 * h1), step = len / N;
+  const TENTACLES = [
+    { side: -2.7, from: -.40, via: -.03, to: 1.00,  bend: .34, len: 2.25, near: 3.4, beads: true },   // the long one: over the bell, across the page, off the bottom right corner
+    { side: -1.9, from: .25,  via: -.60, to: -1.75, bend: .40, len: .62, near: .45 },                 // along the top of the bell, then up through the title and off the top
+    { side: 3.0,  from: -2.1, via: -2.05, to: -1.9, bend: .50, len: .30, near: 1.8 },                 // straight off the left edge
+    { side: 2.2,  from: 2.3,  via: 1.9,  to: 2.6,   bend: .50, len: .60, near: 2.2, beads: true },    // down and off the bottom left
+    { side: 1.4,  from: 1.4,  via: .70,  to: 1.30,  bend: .40, len: 1.10, near: .5 },                  // under the arms and off the bottom
+    { side: .5,   from: .20,  via: -.20, to: .50,   bend: .50, len: 1.50, near: .4 },                  // far away to the right, off the right edge
+    { side: -1.0, from: -.70, via: -.35, to: -.10,  bend: .55, len: 1.40, near: .35, beads: true },    // high across the page, off the top right
+  ];
+  function tentacle(b, j, t, k, phase) {
+    const T = TENTACLES[k], N = 120, step = LENGTH * T.len / N;
     const xs = [], ys = [];
-    let [x, y] = b.at(1, az);
-    const a0 = Math.atan2(Math.sin(az), .55 + Math.cos(az) * VIEW);       // out from the rim, and a little back along the body
-    let flow = heading(j, .30 + 1.1 * h2);                              // where it ends up pointing on the page: between right-and-down and down-and-left
-    while (flow - a0 > Math.PI) flow -= 2 * Math.PI;
-    while (flow - a0 < -Math.PI) flow += 2 * Math.PI;   // turn the short way round
+    // it starts at the point of the rim that lies furthest toward `side` (a direction on the page)
+    const want = heading(j, T.side), wx = Math.sin(want), wy = Math.cos(want);
+    let x = 0, y = 0, best = -1e9;
+    for (let n = 0; n < 48; n++) { const p = b.at(1, n / 48 * 2 * Math.PI), d = p[0] * wx + (p[1] - b.hb * .5) * wy; if (d > best) { best = d; x = p[0]; y = p[1]; } }
     for (let i = 0; i <= N; i++) {
-      const s = i / N, turn = sstep(.02, .45, s);
+      const s = i / N;
       xs.push(x); ys.push(y);
-      const a = a0 * (1 - turn) + flow * turn
-        + (.04 + .30 * s) * Math.sin(t * .45 * j.tempo - s * 4.2 + k * 1.7 + j.seed)                    // a wide slow wave
-        + .14 * s * Math.sin(t * .8 * j.tempo - s * 9 + k)
-        + (k % 2 ? 1 : -1) * 1.6 * Math.pow(s, 5)                                                       // a loose curl at the very end
-        + .22 * (1 - s) * (.5 - b.c) + .10 * (1 - s) * Math.sin(phase - s * 4.5);                       // each pulse flicks it
+      const psi = T.from + (T.via - T.from) * sstep(0, T.bend, s) + (T.to - T.via) * sstep(T.bend, T.bend + (1 - T.bend) * .5, s)
+        + (.02 + .10 * s) * Math.sin(t * .45 * j.tempo - s * 5 + k * 1.7 + j.seed)                      // a wide slow wave
+        + .04 * Math.sin(t * .8 * j.tempo - s * 11 + k)
+        + .16 * (1 - s) * (1 - s) * (.5 - b.c) + .07 * (1 - s) * Math.sin(phase - s * 5);               // each pulse flicks it
+      const a = heading(j, psi);
       x += Math.sin(a) * step; y += Math.cos(a) * step;
     }
-    pen(.38, .65); line(xs, ys);
-    if (k % 3 === 0) { ctx.lineCap = 'round'; pen(.8, 1.2, DOTS); line(xs.map((v, i) => v + 3 * px), ys); ctx.lineCap = 'butt'; }   // a beaded twin on some
+    const PARTS = 8;                                     // drawn in overlapping pieces so its weight can change along it
+    for (let n = 0; n < PARTS; n++) {
+      const f = (n + .5) / PARTS, grow = 1 + (T.near - 1) * f, i0 = Math.floor(n * N / PARTS), i1 = Math.min(N, Math.floor((n + 1) * N / PARTS) + 1);
+      pen(Math.min(.62, .30 + .12 * grow), .55 * grow); line(xs.slice(i0, i1 + 1), ys.slice(i0, i1 + 1));
+      if (T.beads) { ctx.lineCap = 'round'; pen(.7, .9 * Math.max(.8, grow)); ctx.setLineDash([.1 * px, 3.2 * Math.max(1, grow * .8) * px]); line(xs.slice(i0, i1 + 1).map(v => v + 3 * grow * px), ys.slice(i0, i1 + 1)); ctx.lineCap = 'butt'; }
+    }
   }
 
   // The oral arms. In the animal they are four long ribbons that grow from the mouth: joined in one
@@ -224,14 +238,13 @@
     px = dpr / u;
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     const b = bellAt(c, t, j.tempo);
-    const around = k => (k + .5) / j.tentacles * 2 * Math.PI;
-    for (let k = 0; k < j.tentacles; k++) if (Math.cos(around(k)) < 0) tentacle(b, j, t, k, around(k), phase);   // those on the far side
+    for (let k = 0; k < TENTACLES.length; k++) if (TENTACLES[k].near < 1) tentacle(b, j, t, k, phase);   // those that recede go behind
     bell(b, m);
     for (let k = ARMS.length - 1; k >= 0; k--) arm(b, j, t, k);   // the arms come out of the opening, toward us
     const g = ctx.createRadialGradient(0, b.hb * .30, 0, 0, b.hb * .30, 85);   // the arms fade into the depth of the bell where they begin
     g.addColorStop(0, 'rgba(240,241,243,.96)'); g.addColorStop(.45, 'rgba(240,241,243,.8)'); g.addColorStop(1, 'rgba(240,241,243,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, b.hb * .30, 85, 0, 7); ctx.fill();
-    for (let k = 0; k < j.tentacles; k++) if (Math.cos(around(k)) >= 0) tentacle(b, j, t, k, around(k), phase);
+    for (let k = 0; k < TENTACLES.length; k++) if (TENTACLES[k].near >= 1) tentacle(b, j, t, k, phase);   // those that come toward us go in front
     ctx.setLineDash([]);
   }
 
