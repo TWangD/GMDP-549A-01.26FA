@@ -1,7 +1,6 @@
 // Landing page: draws and animates a glass jellyfish, built from the anatomy of a real one.
 //   bell        the dome of clear jelly; it squeezes and relaxes to swim, and its rim curls in as it squeezes
 //   canals      fine lines running from the top of the bell to its rim, and rings of muscle near the rim
-//   gonads      the four pale loops you see through the top of a jellyfish
 //   lappets     the scalloped edge of the bell, with a sense organ (a dark dot) in each notch
 //   manubrium   the throat hanging under the middle of the bell
 //   oral arms   the crumpled, frilly veils that hang from the throat in a dense cluster
@@ -116,14 +115,6 @@
     for (const th of [1.30, 1.42, 1.50]) {               // rings of muscle near the rim
       const [cx, cy] = curve(b, u => b.at(th, u), 40, -Math.PI / 2, Math.PI / 2);
       line(cx, cy, 0, `rgba(${INK},.14)`, .6 * px);
-    }
-    for (let k = 0; k < 4; k++) {                        // the four gonads: pale loops seen through the top
-      const phi0 = Math.PI / 4 + k * Math.PI / 2, near = Math.cos(phi0) > 0;
-      const [cx, cy] = curve(b, u => b.at(.46 + .13 * Math.cos(u), phi0 + .30 * Math.sin(u)), 28, 0, Math.PI * 2);
-      ctx.beginPath(); smooth(cx, cy); ctx.closePath();
-      ctx.fillStyle = `rgba(${SMOKE},${near ? .10 : .05})`; ctx.fill();
-      ctx.strokeStyle = `rgba(255,255,255,${near ? .9 : .45})`; ctx.lineWidth = 1.5 * px; ctx.stroke();
-      line(cx, cy, 1.2 * px, `rgba(${INK},${near ? .22 : .10})`, .6 * px);
     }
     // light on the glass: a long soft highlight on the shoulder, a smaller one opposite, a glint at the top
     ctx.lineCap = 'round';
