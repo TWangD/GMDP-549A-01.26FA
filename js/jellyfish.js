@@ -1,50 +1,34 @@
-// Landing page: draws and animates the cyborg jellyfish. The bell, its hub and the small beads are glass
-// and chrome parts from img/jelly/ (made by tools/chrome_jellyfish.py). Everything that trails is drawn
-// live so it can flow: the oral arms are billowing veils of thin glass, the tentacles hair-thin fibres.
-// All measurements are in the same units as the Python script (bell radius = 200).
+// Landing page: draws and animates a glass jellyfish, built from the anatomy of a real one.
+//   bell        the dome of clear jelly; it squeezes and relaxes to swim, and its rim curls in as it squeezes
+//   canals      fine lines running from the top of the bell to its rim, and rings of muscle near the rim
+//   gonads      the four pale loops you see through the top of a jellyfish
+//   lappets     the scalloped edge of the bell, with a sense organ (a dark dot) in each notch
+//   manubrium   the throat hanging under the middle of the bell
+//   oral arms   the crumpled, frilly veils that hang from the throat in a dense cluster
+//   tentacles   hair-thin threads from the rim
+// Nothing is a picture: every part is drawn fresh each frame so the whole animal moves as one soft body.
+// Measurements are in units where the relaxed bell is 200 wide from centre to rim.
 (() => {
   'use strict';
 
-  // One entry per jellyfish (there is one, filling the page). x, y: where the top of the bell sits, as a
-  // fraction of the window. size: bell-to-tentacle-tip length as a fraction of the window height.
-  // tilt: lean in radians. current: how hard the water pushes the trailing parts sideways (+ right, - left).
+  // x, y: where the top of the bell sits, as a fraction of the window. size: bell-top-to-tentacle-tip
+  // length as a fraction of the window height. tilt: lean in radians. current: how hard the water pushes
+  // the trailing parts sideways (+ right, - left). tempo: speed. tentacles, arms: how many.
   const JELLIES = [
-    { x: .76, y: .15, size: 1.62, tilt: .34, current: -.26, tempo: .62, tentacles: 26, arms: 6, seed: 2.6, depth: 1 },
+    { x: .70, y: .17, size: 1.45, tilt: .36, current: -.20, tempo: .62, tentacles: 30, arms: 9, seed: 2.6 },
   ];
   const LENGTH = 960;        // units from bell top to the longest tentacle tip, used for sizing
-        const R = 200, RIM = 196;  // bell radius and the y of its rim
+  const R = 200, TALL = 158; // relaxed bell: rim radius and height
+  const VIEW = .30;          // how much of the bell's underside we see (0 = exactly side-on)
+  const VEIL = 96;           // points along each oral arm
+  const INK = '8,10,12', SMOKE = '52,58,64';
 
   const canvas = document.getElementById('jellies');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const parts = {}, mips = {};
-  let pending = 0, W = 0, H = 0, dpr = 1, start = performance.now();
-  for (const name of ['bell', 'hub', 'joint']) {
-    const im = new Image(); pending++;
-    im.onload = () => { mips[name] = shrink(im); if (--pending === 0) { resize(); requestAnimationFrame(frame); } };
-    im.src = 'img/jelly/' + name + '.png';
-    parts[name] = im;
-  }
-
-  // Smaller copies of each part (half, quarter, ...), so tiny links are not drawn from a huge image every frame.
-  function shrink(im) {
-    const levels = [im];
-    let w = im.naturalWidth, h = im.naturalHeight, src = im;
-    while (w > 24 && h > 24) {
-      w = Math.ceil(w / 2); h = Math.ceil(h / 2);
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(src, 0, 0, w, h);
-      levels.push(c); src = c;
-    }
-    return levels;
-  }
-  function pick(name, pixelsWide) {
-    const levels = mips[name];
-    let i = 0;
-    while (i + 1 < levels.length && levels[i + 1].width >= pixelsWide) i++;
-    return levels[i];
-  }
+  let W = 0, H = 0, dpr = 1, start = performance.now();
+  const sstep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -53,39 +37,6 @@
     canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr));
   }
 
-  // Draws one part so that its point (px, py) lands on (x, y), turned by `angle`, `k` times its unit size
-  // (`long`, if given, is a separate scale along the part's length).
-  // m is the jellyfish's own transform [a, b, c, d, e, f].
-  function part(m, name, uw, uh, px, py, x, y, angle, k, flip, long) {
-    const im = pick(name, uw * k * m[6]);
-    const c = Math.cos(angle) * k, s = Math.sin(angle) * k, f = flip ? -1 : 1, l = (long || k) / k;
-    ctx.setTransform(
-      (m[0] * c + m[2] * s) * f, (m[1] * c + m[3] * s) * f,
-      (-m[0] * s + m[2] * c) * l, (-m[1] * s + m[3] * c) * l,
-      m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
-    ctx.drawImage(im, -px, -py, uw, uh);
-  }
-
-  // A hair-thin tentacle: one continuous glass fibre with a few small glass beads strung on it.
-  function tentacle(m, j, t, k, az, squeeze, phase) {
-    const N = 56, len = LENGTH * (.50 + .42 * Math.abs(Math.sin(k * 5.3 + j.seed))), step = len / N;
-    const xs = [], ys = [];
-    let x = .88 * R * Math.sin(az) * squeeze, y = RIM - 6;
-    for (let i = 0; i <= N; i++) {
-      const s = i / N;
-      xs.push(x); ys.push(y);
-      const a = j.current * 1.05 * Math.pow(s, .8)
-        + (.05 + .40 * s) * Math.sin(t * .9 * j.tempo - s * 7.5 + k * 1.7 + j.seed)       // slow wave down the fibre
-        + .16 * s * Math.sin(t * .37 * j.tempo - s * 3.1 + k)
-        + Math.sin(az) * .34 * (1 - s) * (1 + .7 * Math.sin(phase - s * 4.5));            // flicked outward by each pulse
-      x += Math.sin(a) * step; y += Math.cos(a) * step;
-    }
-    const px = dpr / m[6];                               // one screen pixel, in units
-    ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
-    line(xs, ys, 0, 'rgba(8,10,12,.42)', .8 * px);
-    line(xs, ys, 1.1 * px, 'rgba(255,255,255,.8)', .7 * px);
-    for (let i = 9 + k % 5; i < N; i += 11) part(m, 'joint', 22, 22, 11, 11, xs[i], ys[i], i, .34 * (1 - .6 * i / N) + .08);
-  }
   // Adds a smooth curve through the points to the current path.
   function smooth(xs, ys, dx = 0) {
     ctx.moveTo(xs[0] + dx, ys[0]);
@@ -97,79 +48,187 @@
     ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke();
   }
 
-  // One oral arm: a long veil of thin glass, not a chain of parts. A centre line streams and curls with slow
-  // waves; the veil billows out around it, and both edges ruffle on their own, like silk in water. It is
-  // drawn as a few see-through layers with fine dark edges and white lines of light along the folds.
-  const VEIL = 110;                                      // points along each veil
-  function arm(m, j, t, k, phase) {
-    const side = k - (j.arms - 1) / 2, px = dpr / m[6];
-    const len = LENGTH * (.62 + .30 * Math.abs(Math.sin(k * 2.4 + j.seed))), step = len / VEIL;
-    ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
-    for (let layer = 0; layer < 3; layer++) {
-      const cx = [], cy = [], nx = [], ny = [], wl = [], wr = [], spread = 1 - .28 * layer;
-      let x = side * 12, y = RIM + 78;
+  // The bell at one moment. c = how squeezed it is (0 relaxed, 1 fully contracted).
+  // at(th, phi) gives a point on its surface: th runs from the top (0) to the rim (PI/2), phi around it
+  // (0 = facing us, +-PI/2 = the left and right edges, PI = the far side).
+  function bellAt(c) {
+    const rw = R * (1 - .20 * c), hb = TALL * (1 + .17 * c);
+    const prof = th => {
+      const edge = sstep(.60, 1, th / (Math.PI / 2));
+      return [rw * Math.pow(Math.sin(th), .82) * (1 - .22 * c * edge + .05 * (1 - c) * edge), hb * (1 - Math.cos(th))];
+    };
+    const at = (th, phi, inset = 1) => { const [r, y] = prof(th); return [r * inset * Math.sin(phi), hb + (y - hb) * inset + r * inset * Math.cos(phi) * VIEW]; };
+    return { hb, rim: prof(Math.PI / 2)[0], at, c };
+  }
+  function curve(b, f, n, from, to) {                    // points of f(u) for u from..to
+    const xs = [], ys = [];
+    for (let i = 0; i <= n; i++) { const p = f(from + (to - from) * i / n); xs.push(p[0]); ys.push(p[1]); }
+    return [xs, ys];
+  }
+  const lappet = (b, phi) => 9 * Math.pow(Math.abs(Math.sin(8 * phi)), .7) * (1 + .6 * b.c);   // scallops hanging from the rim
+  const rimPoint = (b, phi) => [b.rim * Math.sin(phi), b.hb + b.rim * Math.cos(phi) * VIEW + lappet(b, phi)];
+
+  // What is seen through the opening before anything hangs in front of it: the far wall and the far rim.
+  function bellBack(b, px) {
+    const [xs, ys] = curve(b, u => rimPoint(b, u), 64, 0, Math.PI * 2);
+    ctx.beginPath(); smooth(xs, ys); ctx.closePath();
+    ctx.fillStyle = `rgba(${SMOKE},.10)`; ctx.fill();
+    const [bx, by] = curve(b, u => rimPoint(b, u), 40, Math.PI / 2, Math.PI * 1.5);
+    line(bx, by, 0, `rgba(${INK},.22)`, .7 * px);
+    for (let k = 0; k < 8; k++) {                        // canals on the far side, faint
+      const phi = Math.PI / 2 + (k + .5) * Math.PI / 8, [cx, cy] = curve(b, u => b.at(u, phi), 20, .25, Math.PI / 2);
+      line(cx, cy, 0, `rgba(${INK},.07)`, .6 * px);
+    }
+  }
+
+  // The throat: a soft tube from inside the bell down to where the oral arms begin.
+  function manubrium(b, t, j, px) {
+    const top = b.hb * .22, end = b.hb + 46, sway = 5 * Math.sin(t * .5 * j.tempo + j.seed);
+    ctx.beginPath();
+    ctx.moveTo(0, top); ctx.bezierCurveTo(-46, b.hb * .55, -16 + sway, b.hb + 4, -24 + sway, end);
+    ctx.lineTo(24 + sway, end); ctx.bezierCurveTo(16 + sway, b.hb + 4, 46, b.hb * .55, 0, top);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, top, 0, end);                       // it fades into the jelly at the top
+    g.addColorStop(0, `rgba(${SMOKE},0)`); g.addColorStop(.6, `rgba(${SMOKE},.14)`); g.addColorStop(1, `rgba(${SMOKE},.20)`);
+    ctx.fillStyle = g; ctx.fill();
+    return [sway, end];
+  }
+
+  // The dome itself, drawn over the throat and arms because it is clear glass in front of them.
+  function bellFront(b, px) {
+    const left = curve(b, u => b.at(u, -Math.PI / 2), 28, Math.PI / 2, 0), right = curve(b, u => b.at(u, Math.PI / 2), 28, 0, Math.PI / 2);
+    const front = curve(b, u => rimPoint(b, u), 48, Math.PI / 2, -Math.PI / 2);
+    const xs = left[0].concat(right[0].slice(1), front[0].slice(1)), ys = left[1].concat(right[1].slice(1), front[1].slice(1));
+    ctx.beginPath(); smooth(xs, ys); ctx.closePath();
+    const g = ctx.createRadialGradient(-b.rim * .18, b.hb * .50, R * .12, 0, b.hb * .62, R * 1.12);   // clear in the middle, denser at the edges
+    g.addColorStop(0, `rgba(${SMOKE},.03)`); g.addColorStop(.62, `rgba(${SMOKE},.12)`); g.addColorStop(1, `rgba(${SMOKE},.42)`);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = `rgba(${INK},.50)`; ctx.lineWidth = .9 * px; ctx.stroke();
+
+    // the inner surface of the jelly: a second, paler dome just inside the first
+    const il = curve(b, u => b.at(u, -Math.PI / 2, .90), 28, Math.PI / 2 * .96, 0), ir = curve(b, u => b.at(u, Math.PI / 2, .90), 28, 0, Math.PI / 2 * .96);
+    line(il[0].concat(ir[0].slice(1)), il[1].concat(ir[1].slice(1)), 0, 'rgba(255,255,255,.80)', 1.4 * px);
+
+    for (let k = 0; k < 8; k++) {                        // radial canals on the near side
+      const phi = -Math.PI / 2 + (k + .5) * Math.PI / 8, [cx, cy] = curve(b, u => b.at(u, phi), 24, .22, Math.PI / 2);
+      line(cx, cy, 0, `rgba(${INK},.13)`, .6 * px);
+    }
+    for (const th of [1.30, 1.42, 1.50]) {               // rings of muscle near the rim
+      const [cx, cy] = curve(b, u => b.at(th, u), 40, -Math.PI / 2, Math.PI / 2);
+      line(cx, cy, 0, `rgba(${INK},.14)`, .6 * px);
+    }
+    for (let k = 0; k < 4; k++) {                        // the four gonads: pale loops seen through the top
+      const phi0 = Math.PI / 4 + k * Math.PI / 2, near = Math.cos(phi0) > 0;
+      const [cx, cy] = curve(b, u => b.at(.46 + .13 * Math.cos(u), phi0 + .30 * Math.sin(u)), 28, 0, Math.PI * 2);
+      ctx.beginPath(); smooth(cx, cy); ctx.closePath();
+      ctx.fillStyle = `rgba(${SMOKE},${near ? .10 : .05})`; ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${near ? .9 : .45})`; ctx.lineWidth = 1.5 * px; ctx.stroke();
+      line(cx, cy, 1.2 * px, `rgba(${INK},${near ? .22 : .10})`, .6 * px);
+    }
+    // light on the glass: a long soft highlight on the shoulder, a smaller one opposite, a glint at the top
+    ctx.lineCap = 'round';
+    let [hx, hy] = curve(b, u => b.at(u, -.95), 20, .42, 1.18); line(hx, hy, 0, 'rgba(255,255,255,.34)', 22);
+    line(hx, hy, 0, 'rgba(255,255,255,.75)', 7);
+    [hx, hy] = curve(b, u => b.at(u, 1.05), 12, 1.0, 1.34); line(hx, hy, 0, 'rgba(255,255,255,.55)', 5);
+    [hx, hy] = curve(b, u => b.at(.16, u), 12, -1.2, .2); line(hx, hy, 0, 'rgba(255,255,255,.6)', 3.5);
+    ctx.lineCap = 'butt';
+    const [fx, fy] = curve(b, u => rimPoint(b, u), 48, -Math.PI / 2, Math.PI / 2);    // lit edge of the rim
+    line(fx, fy, -1.5 * px, 'rgba(255,255,255,.85)', 1.2 * px);
+    for (let k = -3; k <= 3; k++) {                      // a sense organ in each notch of the rim
+      const p = rimPoint(b, k * Math.PI / 8);
+      ctx.beginPath(); ctx.arc(p[0], p[1] + 1.5, 2.6, 0, 7); ctx.fillStyle = `rgba(${INK},.62)`; ctx.fill();
+      ctx.beginPath(); ctx.arc(p[0] - .8, p[1] + .7, .9, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
+    }
+  }
+
+  // A tentacle: one hair-thin thread from the rim. Each pulse of the bell flicks it, and the flick travels down.
+  function tentacle(b, j, t, k, az, phase, px) {
+    const N = 56, len = LENGTH * (.45 + .45 * Math.abs(Math.sin(k * 5.3 + j.seed))), step = len / N;
+    const xs = [], ys = [];
+    let [x, y] = rimPoint(b, az);
+    for (let i = 0; i <= N; i++) {
+      const s = i / N;
+      xs.push(x); ys.push(y);
+      const a = j.current * 1.05 * Math.pow(s, .8)
+        + (.05 + .40 * s) * Math.sin(t * .9 * j.tempo - s * 7.5 + k * 1.7 + j.seed)       // slow wave down the thread
+        + .16 * s * Math.sin(t * .37 * j.tempo - s * 3.1 + k)
+        + Math.sin(az) * (.20 + .38 * (1 - s) * (1 - b.c * 1.2 + .5 * Math.sin(phase - s * 4.5)));   // spread from the rim, pulled in by each squeeze
+      x += Math.sin(a) * step; y += Math.cos(a) * step;
+    }
+    line(xs, ys, 0, `rgba(${INK},.40)`, .8 * px);
+    line(xs, ys, 1.1 * px, 'rgba(255,255,255,.8)', .7 * px);
+  }
+
+  // An oral arm: a crumpled veil of thin glass hanging from the throat. A centre line streams with slow
+  // waves; the veil billows around it and both edges frill on their own. Many arms of different lengths
+  // overlap into one dense, ragged cluster that is widest under the bell and thins to wisps.
+  function arm(j, t, k, phase, x0, y0, px, c) {
+    const side = (k - (j.arms - 1) / 2) / ((j.arms - 1) / 2);          // -1 .. 1 across the cluster
+    const h = Math.abs(Math.sin(k * 2.4 + j.seed)), len = LENGTH * (.30 + .52 * h * h), step = len / VEIL;
+    for (let layer = 0; layer < 2; layer++) {
+      const cx = [], cy = [], nx = [], ny = [], wl = [], wr = [];
+      let x = x0 + side * 16, y = y0 - 8;
       for (let i = 0; i <= VEIL; i++) {
         const s = i / VEIL;
         const a = j.current * .55 * s
-          + (.10 + .70 * s) * Math.sin(t * .50 * j.tempo - s * 5.2 + k * 2.1 + j.seed + layer * .45)   // the long streaming wave
-          + .34 * s * Math.sin(t * .85 * j.tempo - s * 11 + k * 1.3 + layer * 1.1)                      // a curl toward the tip
-          + side * (.08 + .26 * Math.pow(1 - s, 2) * (1.2 + Math.sin(phase - s * 6)));                  // splay with each pulse
+          + (.08 + .55 * s) * Math.sin(t * .50 * j.tempo - s * 4.6 + k * 2.1 + j.seed + layer * .6)    // the long streaming wave
+          + .30 * s * Math.sin(t * .85 * j.tempo - s * 10 + k * 1.3 + layer * 1.1)                      // a curl toward the tip
+          + side * (.16 + .34 * Math.pow(1 - s, 2.2) * (1.1 - c + .25 * Math.sin(phase - s * 6)));      // fan out under the bell; each squeeze gathers them
         cx.push(x); cy.push(y); nx.push(Math.cos(a)); ny.push(-Math.sin(a));
-        const billow = (10 + 60 * Math.pow(Math.sin(Math.PI * Math.pow(s, .55)), 1.3) * (1 - .45 * s)) * spread
-          * (1 + .18 * Math.sin(t * .6 * j.tempo - s * 4 + k));
-        wl.push(billow * (.62 + .38 * Math.sin(s * 21 - t * 1.5 * j.tempo + k * 3.1 + layer * 2.0) * Math.min(1, s * 5)));
-        wr.push(billow * (.62 + .38 * Math.sin(s * 16 - t * 1.2 * j.tempo + k * 1.7 + layer * 2.9) * Math.min(1, s * 5)));
+        const billow = (8 + 58 * Math.pow(Math.sin(Math.PI * Math.pow(s, .42)), 1.2) * (1 - .62 * s)) * (1 - .3 * layer)
+          * (1 + .16 * Math.sin(t * .6 * j.tempo - s * 4 + k));
+        const grow = Math.min(1, s * 7);
+        wl.push(billow * (.60 + grow * (.26 * Math.sin(s * 30 - t * 1.5 * j.tempo + k * 3.1 + layer * 2.0) + .16 * Math.sin(s * 71 - t * 2.1 * j.tempo + k))));
+        wr.push(billow * (.60 + grow * (.26 * Math.sin(s * 23 - t * 1.2 * j.tempo + k * 1.7 + layer * 2.9) + .16 * Math.sin(s * 59 - t * 1.8 * j.tempo + k * 2))));
         x += Math.sin(a) * step; y += Math.cos(a) * step;
       }
       const ex = [], ey = [];
       for (let i = 0; i <= VEIL; i++) { ex.push(cx[i] + nx[i] * wl[i]); ey.push(cy[i] + ny[i] * wl[i]); }
       for (let i = VEIL; i >= 0; i--) { ex.push(cx[i] - nx[i] * wr[i]); ey.push(cy[i] - ny[i] * wr[i]); }
       ctx.beginPath(); smooth(ex, ey); ctx.closePath();
-      ctx.fillStyle = 'rgba(58,64,70,.075)'; ctx.fill();                       // the smoke-grey body of the glass
-      ctx.strokeStyle = 'rgba(8,10,12,.30)'; ctx.lineWidth = .8 * px; ctx.stroke();
+      ctx.fillStyle = `rgba(${SMOKE},.085)`; ctx.fill();                       // the smoke-grey body of the glass
+      ctx.strokeStyle = `rgba(${INK},.30)`; ctx.lineWidth = .8 * px; ctx.stroke();
       for (let f = 0; f < 3; f++) {                                            // folds: lines of light and shade inside the veil
         const fx = [], fy = [];
         for (let i = 0; i <= VEIL; i++) {
-          const s = i / VEIL, o = (f - 1) * .45 + .40 * Math.sin(s * 13 - t * 1.0 * j.tempo + f * 2.6 + k + layer);
+          const s = i / VEIL, o = (f - 1) * .45 + .40 * Math.sin(s * 17 - t * 1.0 * j.tempo + f * 2.6 + k + layer);
           const w = o > 0 ? wl[i] * o : wr[i] * o;
           fx.push(cx[i] + nx[i] * w); fy.push(cy[i] + ny[i] * w);
         }
-        ctx.beginPath(); smooth(fx, fy);
-        ctx.strokeStyle = f === 1 ? 'rgba(8,10,12,.16)' : 'rgba(255,255,255,.85)';
-        ctx.lineWidth = (f === 1 ? .7 : 1.3) * px; ctx.stroke();
+        line(fx, fy, 0, f === 1 ? `rgba(${INK},.16)` : 'rgba(255,255,255,.85)', (f === 1 ? .7 : 1.3) * px);
       }
     }
   }
 
   function jelly(j, t) {
     const u = j.size * Math.min(H, W * .8) / LENGTH * dpr;   // pixels per unit; narrow windows size it by width
-    const phase = t * 1.5 * j.tempo + j.seed, pulse = Math.sin(phase);
-    const cx = (j.x + .018 * Math.sin(t * .13 + j.seed)) * W * dpr;
-    const cy = (j.y + .025 * Math.sin(t * .09 + j.seed * 2)) * H * dpr - 9 * u * Math.cos(phase);
+    const phase = t * 1.5 * j.tempo + j.seed, beat = (phase / (2 * Math.PI)) % 1;
+    const c = beat < .32 ? sstep(0, .32, beat) : 1 - sstep(.32, 1, beat);     // a quick squeeze, then a slow relax
+    const glide = Math.sin(Math.PI * Math.min(1, beat / .7));                 // the push forward that each squeeze gives
     const tilt = j.tilt + .05 * Math.sin(t * .21 + j.seed);
-    const c = Math.cos(tilt) * u, s = Math.sin(tilt) * u;
-    const m = [c, s, -s, c, cx, cy, u];
-    const squeeze = 1 - .05 * pulse;                   // the bell narrows as it pushes water out
-    ctx.globalAlpha = j.depth || 1;
+    const cos = Math.cos(tilt) * u, sin = Math.sin(tilt) * u;
+    const cx = (j.x + .018 * Math.sin(t * .13 + j.seed)) * W * dpr + 14 * glide * sin;
+    const cy = (j.y + .025 * Math.sin(t * .09 + j.seed * 2)) * H * dpr - 14 * glide * cos;
+    ctx.setTransform(cos, sin, -sin, cos, cx, cy);
+    const px = dpr / u, b = bellAt(c);
+    ctx.lineJoin = 'round';
     const back = [], front = [];
     for (let k = 0; k < j.tentacles; k++) {
       const az = (k + .5) / j.tentacles * Math.PI * 2;
       (Math.cos(az) < 0 ? back : front).push([k, az]);
     }
-    for (const [k, az] of back) tentacle(m, j, t, k, az, squeeze, phase);
-    part(m, 'hub', 150, 190, 75, 0, 0, RIM - 96, 0, 1.25);   // the hub reaches up inside the glass bell
-    for (let k = 0; k < j.arms; k++) arm(m, j, t, k, phase);
-    for (const [k, az] of front) tentacle(m, j, t, k, az, squeeze, phase);
-    // the bell, squeezed about the middle of its rim
-    const sx = squeeze, sy = 1 + .045 * pulse;
-    ctx.setTransform(m[0] * sx, m[1] * sx, m[2] * sy, m[3] * sy, m[2] * RIM * (1 - sy) + m[4], m[3] * RIM * (1 - sy) + m[5]);
-    ctx.drawImage(pick('bell', 440 * u), -220, -14, 440, 236);
+    for (const [k, az] of back) tentacle(b, j, t, k, az, phase, px);
+    bellBack(b, px);
+    const [mx, my] = manubrium(b, t, j, px);
+    for (let k = 0; k < j.arms; k++) arm(j, t, (k * 4) % j.arms, phase, mx, my, px, c);   // shuffled, so long and short arms interleave
+    bellFront(b, px);
+    for (const [k, az] of front) tentacle(b, j, t, k, az, phase, px);
   }
 
   function draw(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const j of [...JELLIES].sort((a, b) => a.size - b.size)) jelly(j, t);   // small (far) ones first
+    for (const j of JELLIES) jelly(j, t);
   }
 
   // If the computer can't keep up, draw at a lower resolution instead of stuttering.
@@ -183,7 +242,8 @@
     last = now;
     if (!reduce.matches) requestAnimationFrame(frame);
   }
-  new ResizeObserver(() => { resize(); if (!pending) draw(reduce.matches ? 3 : (performance.now() - start) / 1000); }).observe(canvas);
+  new ResizeObserver(() => { resize(); draw(reduce.matches ? 3 : (performance.now() - start) / 1000); }).observe(canvas);
   reduce.addEventListener('change', () => { if (!reduce.matches) requestAnimationFrame(frame); });
+  resize(); requestAnimationFrame(frame);
   window.jelliesAt = t => draw(t);                     // for making still captures
 })();
