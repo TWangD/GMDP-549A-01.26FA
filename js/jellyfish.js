@@ -5,7 +5,7 @@
 //   oral arms   four long ribbons from the mouth, joined in one stalk at first: a firm rib with a thin
 //               membrane gathered into layers of tight frills, thickest in a crumpled mass by the mouth. They arch up and over, then fall
 //               down the page, twisting and crossing
-//   tentacles   long smooth threads from the rim in loose fans, sweeping off the page, a few curling on themselves; the ones that come
+//   tentacles   six long smooth threads from the rim, each sweeping off the page; the ones that come
 //               toward us thicken, the ones that recede thin away
 //   drafting    fine ink lines only; far hems dashed as hidden lines
 // Everything is drawn fresh each frame. Units: see R and TALL below.
@@ -127,29 +127,16 @@
   //   bend    how far along it bends (0..1)       len             its length
   //   near    perspective: above 1 it comes toward us and thickens along its length, below 1 it recedes and thins
   const DOTS = [.1, 3.2];
-  //   fan     draw this many strands side by side, each a little different (spread: how far they part)
-  //   loop    [start, end, turns]: it curls round on itself between those points along its length
   const TENTACLES = [
-    { side: -1.0, from: -.55, via: -.05, to: 1.00,  bend: .30, len: 2.15, near: 3.0, beads: true },                 // the long one: from the top of the rim, over the arms, off the bottom right corner
-    { side: -1.9, from: .25,  via: -.60, to: -1.75, bend: .40, len: .62, near: .45, fan: 3, spread: .16 },           // along the top of the bell, then up through the title and off the top
-    { side: 3.0,  from: -2.1, via: -2.05, to: -1.9, bend: .50, len: .34, near: 1.8, fan: 3, spread: .22 },           // off the left edge
-    { side: 2.2,  from: 2.3,  via: 1.9,  to: 2.6,   bend: .50, len: .66, near: 2.2, beads: true, fan: 5, spread: .13 },   // down and off the bottom left
-    { side: 1.4,  from: 1.4,  via: .70,  to: 1.30,  bend: .40, len: 1.10, near: .5, fan: 3, spread: .15 },            // under the arms and off the bottom
-    { side: .5,   from: .20,  via: -.20, to: .50,   bend: .50, len: 1.55, near: .4, fan: 5, spread: .07 },            // far away to the right, off the right edge
-    { side: -1.0, from: -.70, via: -.35, to: -.10,  bend: .55, len: 1.40, near: .35, beads: true, fan: 2, spread: .10 },  // high across the page, off the top right
-    { side: .9,   from: .95,  via: .40,  to: .10,   bend: .22, len: 1.70, near: 1.7, loop: [.30, .52, 1] },           // curls once in the open middle of the page, then on to the right
-    { side: 1.6,  from: 1.5,  via: .80,  to: .45,   bend: .30, len: 1.05, near: 1.3, beads: true, loop: [.45, 1, 1.7] },   // sinks, then winds up into a spiral
-    { side: .1,   from: -.15, via: .30,  to: .95,   bend: .30, len: 1.90, near: .45, loop: [.80, 1, -1.2] },          // follows the arms out, then curls back at its end
-  ].flatMap(T => {
-    const n = T.fan || 1, out = [];
-    for (let i = 0; i < n; i++) {
-      const d = n > 1 ? i / (n - 1) * 2 - 1 : 0, a = d * (T.spread || 0);
-      out.push({ ...T, side: T.side + a * 3.5, from: T.from + a, via: T.via + a * 1.4, to: T.to + a * 2, len: T.len * (1 + .22 * d * (i % 2 ? 1 : -.6)), beads: T.beads && i === (n >> 1) });
-    }
-    return out;
-  });
+    { side: -1.9, from: .25,  via: -.60, to: -1.75, bend: .40, len: .62, near: .45 },                 // along the top of the bell, then up through the title and off the top
+    { side: 3.0,  from: -2.1, via: -2.05, to: -1.9, bend: .50, len: .30, near: 1.8 },                 // straight off the left edge
+    { side: 2.2,  from: 2.3,  via: 1.9,  to: 2.6,   bend: .50, len: .60, near: 2.2, beads: true },    // down and off the bottom left
+    { side: 1.4,  from: 1.4,  via: .70,  to: 1.30,  bend: .40, len: 1.10, near: .5 },                  // under the arms and off the bottom
+    { side: .5,   from: .20,  via: -.20, to: .50,   bend: .50, len: 1.50, near: .4 },                  // far away to the right, off the right edge
+    { side: -1.0, from: -.70, via: -.35, to: -.10,  bend: .55, len: 1.40, near: .35, beads: true },    // high across the page, off the top right
+  ];
   function tentacle(b, j, t, k, phase) {
-    const T = TENTACLES[k], N = 170, step = LENGTH * T.len / N;
+    const T = TENTACLES[k], N = 120, step = LENGTH * T.len / N;
     const xs = [], ys = [];
     // it starts at the point of the rim that lies furthest toward `side` (a direction on the page)
     const want = heading(j, T.side), wx = Math.sin(want), wy = Math.cos(want);
@@ -159,7 +146,6 @@
       const s = i / N;
       xs.push(x); ys.push(y);
       const psi = T.from + (T.via - T.from) * sstep(0, T.bend, s) + (T.to - T.via) * sstep(T.bend, T.bend + (1 - T.bend) * .5, s)
-        + (T.loop ? 2 * Math.PI * T.loop[2] * sstep(T.loop[0], T.loop[1], s) : 0)
         + (.02 + .10 * s) * Math.sin(t * .45 * j.tempo - s * 5 + k * 1.7 + j.seed)                      // a wide slow wave
         + .04 * Math.sin(t * .8 * j.tempo - s * 11 + k)
         + .16 * (1 - s) * (1 - s) * (.5 - b.c) + .07 * (1 - s) * Math.sin(phase - s * 5);               // each pulse flicks it
