@@ -14,17 +14,24 @@
 
   // x, y: where the top of the bell sits, as a fraction of the window. size: scale. tilt: which way the
   // bell points (0 = straight up, -1.57 = to the left). tempo: speed.
-  // Two studies. The page shows the first; add ?pose=2 to the address to see the second.
-  //   1  the bell at the left seen at three quarters, arms arching over and falling at the right
-  //   2  the bell seen from below, the arms hanging as one crumpled frilly column, tentacles hanging loose
-  const POSE2 = new URLSearchParams(location.search).get('pose') === '2';
-  const JELLIES = POSE2
-    ? [{ x: .33, y: .27, size: 1.0, tilt: -.55, tempo: .62, seed: 2.6 }]
-    : [{ x: .10, y: .39, size: .95, tilt: -1.02, tempo: .62, seed: 2.6 }];
+  // Two poses of the same animal, layered: the arching one drawn very faintly underneath, the hanging one on top.
+  //   hanging   the bell seen from below, the arms hanging as one crumpled frilly column, tentacles hanging loose
+  //   arching   the bell at the left seen at three quarters, arms arching over and falling at the right
+  // Add ?pose=1 (arching only) or ?pose=2 (hanging only) to the address to see one alone.
+  const ONLY = new URLSearchParams(location.search).get('pose');
+  const LAYERS = ONLY === '1' ? [1] : ONLY === '2' ? [0] : [1, 0];
+  const GHOST = .10;         // how faint the layer underneath is (0 = invisible, 1 = full strength)
+  const JELLIES = [
+    { x: .33, y: .27, size: 1.0, tilt: -.55, tempo: .62, seed: 2.6 },
+    { x: .10, y: .39, size: .95, tilt: -1.02, tempo: .62, seed: 2.6 },
+  ];
   // how the arms leave the bell: the direction they lift to (null = straight out of the mouth), where along their
   // length they turn to fall, how big the crumpled mass by the mouth is and how far down it reaches, the bell's turn toward us
-  const POSE = POSE2 ? { lift: null, turn: [.16, .50], crumple: 1.2, massEnd: .80, longest: 1.55, view: .72 }
-                     : { lift: -.36, turn: [.26, .62], crumple: 1, massEnd: .42, longest: 2.45, view: .60 };
+  const POSES = [
+    { lift: null, turn: [.16, .50], crumple: 1.2, massEnd: .80, longest: 1.55, view: .72 },
+    { lift: -.36, turn: [.26, .62], crumple: 1, massEnd: .42, longest: 2.45, view: .60 },
+  ];
+  let POSE = POSES[0], ARMS, TENTACLES, WARP;
   const LENGTH = 960;        // units that `size: 1` fits into the window height
   const R = 262, TALL = 250; // open bell: radius of its hem and its height
   let VIEW = -.62;           // how far the bell is turned toward us (0 = exactly side-on; negative = we look up into its opening). It drifts.
@@ -135,7 +142,7 @@
   //   bend    how far along it bends (0..1)       len             its length
   //   near    perspective: above 1 it comes toward us and thickens along its length, below 1 it recedes and thins
   const DOTS = [.1, 3.2];
-  const TENTACLES = POSE2 ? [
+  const TENTACLE_SETS = [[
     { side: 2.6,  from: 1.75, via: 1.50, to: 1.95, bend: .45, len: 1.05, near: 1.6 },                // hanging from the left of the rim
     { side: 2.1,  from: 1.45, via: 1.80, to: 1.30, bend: .40, len: 1.20, near: .5 },
     { side: 1.7,  from: 1.70, via: 1.35, to: 1.75, bend: .50, len: 1.25, near: 2.0, beads: true },
@@ -144,14 +151,14 @@
     { side: .2,   from: 1.15, via: 1.55, to: 1.20, bend: .50, len: 1.20, near: .4, beads: true },
     { side: -.2,  from: 1.00, via: 1.50, to: .85,  bend: .40, len: 1.35, near: 1.8 },                // from the right of the rim, trailing away right
     { side: -.6,  from: .90,  via: 1.30, to: .60,  bend: .45, len: 1.10, near: .4 },
-  ] : [
+  ], [
     { side: -1.9, from: .25,  via: -.60, to: -1.75, bend: .40, len: .62, near: .45 },                 // along the top of the bell, then up through the title and off the top
     { side: 3.0,  from: -2.1, via: -2.05, to: -1.9, bend: .50, len: .30, near: 1.8 },                 // straight off the left edge
     { side: 2.2,  from: 2.3,  via: 1.9,  to: 2.6,   bend: .50, len: .60, near: 2.2, beads: true },    // down and off the bottom left
     { side: 1.4,  from: 1.4,  via: .70,  to: 1.30,  bend: .40, len: 1.10, near: .5 },                  // under the arms and off the bottom
     { side: .5,   from: .20,  via: -.20, to: .50,   bend: .50, len: 1.50, near: .4 },                  // far away to the right, off the right edge
     { side: -1.0, from: -.70, via: -.35, to: -.10,  bend: .55, len: 1.40, near: .35, beads: true },    // high across the page, off the top right
-  ];
+  ]];
   function tentacle(b, j, t, k, phase) {
     const T = TENTACLES[k], N = 170, step = LENGTH * T.len / N;
     const xs = [], ys = [];
@@ -183,18 +190,18 @@
   // membrane on both sides whose edge is gathered into tight, irregular frills. Here they leave the bell
   // together, arch up and over, then fall down the page, twisting and crossing, and curl at the ends.
   const VEIL = 320, LINES = 5, FRILLS = 3;                          // points along an arm, fine lines across it
-  const WARP = POSE2 ? 3.2 : 1.3;                        // how unevenly the frills are spaced
-  const ARMS = POSE2 ? [
+  const WARPS = [3.2, 1.3];                        // how unevenly the frills are spaced
+  const ARM_SETS = [[
     { fall: 1.60, back: 1.30, len: 1.55, wide: 1.15, phase: 0.0 },       // the main column: down, then sweeping to the lower left
     { fall: 1.30, back: .75,  len: 1.30, wide: 1.05, phase: 2.1 },
     { fall: 2.05, back: .70, len: 1.15, wide: .95, phase: 4.0 },
     { fall: 2.55, back: .45,  len: 1.20, wide: .85,  phase: 5.6 },       // one trails away to the left
-  ] : [                                         // where it falls to, how far it swings at the bottom, length, width
+  ], [                                         // where it falls to, how far it swings at the bottom, length, width
     { fall: 1.74, back: .55,  len: 2.45, wide: 1.00, phase: 0.0 },
     { fall: 1.98, back: -.35, len: 2.15, wide: .92,  phase: 2.1 },
     { fall: 1.60, back: .30,  len: 1.80, wide: .80,  phase: 4.0 },
     { fall: 1.86, back: .80,  len: 1.50, wide: .70,  phase: 5.6 },
-  ];
+  ]];
   function arm(b, j, t, k) {
     const A = ARMS[k], step = LENGTH * A.len / VEIL, psi0 = j.tilt + Math.PI / 2, side = (k - 1.5) / 1.5;
     const cx = [], cy = [], nx = [], ny = [], w = [], fl = [[], [], []], fr = [[], [], []];
@@ -267,7 +274,7 @@
     for (let k = ARMS.length - 1; k >= 0; k--) arm(b, j, t, k);   // the arms come out of the opening, toward us
     const g = ctx.createRadialGradient(0, b.hb * .30, 0, 0, b.hb * .30, 85);   // the arms fade into the depth of the bell where they begin
     g.addColorStop(0, 'rgba(240,241,243,.96)'); g.addColorStop(.45, 'rgba(240,241,243,.8)'); g.addColorStop(1, 'rgba(240,241,243,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, b.hb * .30, 85, 0, 7); ctx.fill();
+    { const ga = ctx.globalAlpha; ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, b.hb * .30, 85, 0, 7); ctx.fill(); ctx.globalAlpha = ga; }
     for (let k = 0; k < TENTACLES.length; k++) if (TENTACLES[k].near >= 1) tentacle(b, j, t, k, phase);   // those that come toward us go in front
     ctx.setLineDash([]);
   }
@@ -275,7 +282,12 @@
   function draw(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const j of JELLIES) jelly(j, t);
+    for (const n of LAYERS) {                           // the hanging pose is set 0, the arching pose set 1
+      POSE = POSES[n]; ARMS = ARM_SETS[n]; TENTACLES = TENTACLE_SETS[n]; WARP = WARPS[n];
+      ctx.globalAlpha = LAYERS.length > 1 && n === 1 ? GHOST : 1;
+      jelly(JELLIES[n], t);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // If the computer can't keep up, draw at a lower resolution instead of stuttering.
