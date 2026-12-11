@@ -6,7 +6,7 @@
 //               membrane gathered into layers of tight frills, thickest in a crumpled mass by the mouth. They arch up and over, then fall
 //               down the page, twisting and crossing
 //   tentacles   eight long smooth threads from the rim that sweep away in wide arcs
-//   drafting    hidden hems dashed, dash-dot centre lines, a live dimension across the hem
+//   drafting    fine ink lines only; far hems dashed as hidden lines
 // Everything is drawn fresh each frame. Units: see R and TALL below.
 (() => {
   'use strict';
@@ -14,10 +14,10 @@
   // x, y: where the top of the bell sits, as a fraction of the window. size: scale. tilt: which way the
   // bell points (0 = straight up, -1.57 = to the left). tempo: speed. tentacles: how many.
   const JELLIES = [
-    { x: .17, y: .47, size: .86, tilt: -1.38, tempo: .62, tentacles: 8, seed: 2.6 },
+    { x: .035, y: .50, size: .95, tilt: -1.40, tempo: .62, tentacles: 8, seed: 2.6 },
   ];
   const LENGTH = 960;        // units that `size: 1` fits into the window height
-  const R = 200, TALL = 195; // open bell: radius of its hem and its height
+  const R = 262, TALL = 250; // open bell: radius of its hem and its height
   const VIEW = .40;          // how much of the bell's opening we see (0 = exactly side-on)
     const INK = '0,0,0';
 
@@ -104,11 +104,11 @@
       pen(.17, .4); ctx.stroke();
       ctx.beginPath();                                   // every so often a pleat is beaded: a row of dots
       for (let n = 0; n < k.pleats; n += 7) { const phi = (n + .5) / k.pleats * 2 * Math.PI; if (Math.cos(phi) >= -.2) smooth(...curve(u => b.at(u, phi, k), 7, .10, .96)); }
-      ctx.lineCap = 'round'; pen(.75, 1.15, DOTS); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.lineCap = 'round'; pen(.60, 1.1, DOTS); ctx.stroke(); ctx.lineCap = 'butt';
       pen(.16, .45);
       for (const q of [.55, .80]) line(...curve(u => b.at(q, u, k), 60, -HALF, HALF));               // faint seams around the tier
-      pen(.95, 1.2); line(...curve(u => b.at(1, u, k), 110, -HALF, HALF));                           // the hem, crisp
-      pen(.45, .6); line(...left); line(...right);
+      pen(.50, .7); line(...curve(u => b.at(1, u, k), 110, -HALF, HALF));                            // the hem, a soft line
+      pen(.28, .5); line(...left); line(...right);
       void hemAll;
     }
     // a cluster of fine dots near the top, where the tiers gather
@@ -118,14 +118,6 @@
       const p = b.at(.12 + .40 * h1 * h1, (h2 - .5) * 2.8, TIERS[2]);
       ctx.beginPath(); ctx.arc(p[0], p[1], (.7 + .7 * h1) * px, 0, 7); ctx.fill();
     }
-    // drafting marks: centre line, a cross on the top, a live dimension across the hem
-    pen(.45, .6, CENTRE); seg(0, -70, 0, b.hb + 120);
-    pen(.8, .7); seg(-7, 0, 7, 0); seg(0, -7, 0, 7);
-    const y = -44, r = b.rim;
-    pen(.35, .5); seg(-r, b.hb - 6, -r, y - 7); seg(r, b.hb - 6, r, y - 7);
-    pen(.7, .6); seg(-r, y, -22, y); seg(22, y, r, y);
-    pen(.9, .9); seg(-r - 4, y + 4, -r + 4, y - 4); seg(r - 4, y + 4, r + 4, y - 4);
-    label(m, 0, y, String(Math.round(2 * r)), .75);
   }
 
   // Which way a trailing part points, as an angle on the page (0 = to the right, 1.57 = straight down,
@@ -138,11 +130,11 @@
   const DOTS = [.1, 3.2];
   function tentacle(b, j, t, k, az, phase) {
     const h1 = Math.abs(Math.sin(k * 12.9898 + j.seed) * 43758.5453) % 1, h2 = Math.abs(Math.sin(k * 78.233 + j.seed) * 12543.123) % 1;
-    const N = 90, len = LENGTH * (1.0 + .6 * h1), step = len / N;
+    const N = 90, len = LENGTH * (1.5 + .9 * h1), step = len / N;
     const xs = [], ys = [];
     let [x, y] = b.at(1, az);
     const a0 = Math.atan2(Math.sin(az), .55 + Math.cos(az) * VIEW);       // out from the rim, and a little back along the body
-    let flow = heading(j, .95 + .95 * h2);                              // where it ends up pointing on the page: between right-and-down and down-and-left
+    let flow = heading(j, .30 + 1.1 * h2);                              // where it ends up pointing on the page: between right-and-down and down-and-left
     while (flow - a0 > Math.PI) flow -= 2 * Math.PI;
     while (flow - a0 < -Math.PI) flow += 2 * Math.PI;   // turn the short way round
     for (let i = 0; i <= N; i++) {
@@ -155,7 +147,7 @@
         + .22 * (1 - s) * (.5 - b.c) + .10 * (1 - s) * Math.sin(phase - s * 4.5);                       // each pulse flicks it
       x += Math.sin(a) * step; y += Math.cos(a) * step;
     }
-    pen(.80, .85); line(xs, ys);
+    pen(.50, .7); line(xs, ys);
     if (k % 3 === 0) { ctx.lineCap = 'round'; pen(.8, 1.2, DOTS); line(xs.map((v, i) => v + 3 * px), ys); ctx.lineCap = 'butt'; }   // a beaded twin on some
   }
 
@@ -163,23 +155,23 @@
   // thick stalk as they leave the bell, then separate. Each has a firm rib down its middle and a thin
   // membrane on both sides whose edge is gathered into tight, irregular frills. Here they leave the bell
   // together, arch up and over, then fall down the page, twisting and crossing, and curl at the ends.
-  const VEIL = 260, LINES = 5, FRILLS = 3;                          // points along an arm, fine lines across it
+  const VEIL = 320, LINES = 5, FRILLS = 3;                          // points along an arm, fine lines across it
   const ARMS = [                                         // where it falls to, how far it swings at the bottom, length, width
-    { fall: 1.74, back: .55,  len: 1.95, wide: 1.00, phase: 0.0 },
-    { fall: 1.98, back: -.35, len: 1.70, wide: .92,  phase: 2.1 },
-    { fall: 1.60, back: .30,  len: 1.40, wide: .80,  phase: 4.0 },
-    { fall: 1.86, back: .80,  len: 1.20, wide: .70,  phase: 5.6 },
+    { fall: 1.74, back: .55,  len: 2.45, wide: 1.00, phase: 0.0 },
+    { fall: 1.98, back: -.35, len: 2.15, wide: .92,  phase: 2.1 },
+    { fall: 1.60, back: .30,  len: 1.80, wide: .80,  phase: 4.0 },
+    { fall: 1.86, back: .80,  len: 1.50, wide: .70,  phase: 5.6 },
   ];
   function arm(b, j, t, k) {
     const A = ARMS[k], step = LENGTH * A.len / VEIL, psi0 = j.tilt + Math.PI / 2, side = (k - 1.5) / 1.5;
     const cx = [], cy = [], nx = [], ny = [], w = [], fl = [[], [], []], fr = [[], [], []];
     let x = side * 9, y = b.hb * .55;
     for (let i = 0; i <= VEIL; i++) {
-      const s = i * A.len / VEIL / 1.95;                 // position along the arm, on the longest arm's scale: all share the first stretch
+      const s = i * A.len / VEIL / 2.45;                 // position along the arm, on the longest arm's scale: all share the first stretch
       const own = sstep(.10, .30, s);                    // 0 while the arms are one stalk, 1 once they have separated
-      const psi = psi0 + (-.62 - psi0) * sstep(0, .17, s)                                               // arch up and over
-        + (A.fall + .62) * sstep(.16 - .03 * side * own, .46 + .05 * side * own, s)                     // then fall
-        + A.back * sstep(.60, 1, s)                                                                     // and swing at the bottom
+      const psi = psi0 + (-.36 - psi0) * sstep(0, .17, s)                                               // arch up and over
+        + (A.fall + .36) * sstep(.26 + .09 * side * own, .62 + .12 * side * own, s)                     // run across the page, then fall
+        + A.back * sstep(.74, 1, s)                                                                     // and swing at the bottom
         + own * ((.05 + .36 * s) * Math.sin(t * .50 * j.tempo - s * 7.5 + A.phase + j.seed)             // slow travelling wave
         + .24 * s * Math.sin(t * .85 * j.tempo - s * 15 + A.phase * 1.7))
         - .10 * b.c * (1 - s);
@@ -213,16 +205,16 @@
     ctx.beginPath();                                                       // fine lines along the rib
     for (let n = 0; n < LINES; n++) smooth(...edge(-1 + 2 * (n + .5) / LINES, w));
     pen(.22, .4); ctx.stroke();
-    pen(.60, .7); line(...edge(1, w)); line(...edge(-1, w));               // the rib, where the membrane joins it
+    pen(.40, .55); line(...edge(1, w)); line(...edge(-1, w));               // the rib, where the membrane joins it
     ctx.lineCap = 'round'; pen(.75, 1.1, DOTS); line(cx, cy); ctx.lineCap = 'butt';   // beaded line down the middle
     for (let n = FRILLS - 1; n >= 0; n--) {                                // the frilled edges: inner ones lighter, the outer one crisp
-      pen(n ? .62 - .12 * n : .95, n ? .7 : 1.1);
+      pen(.50 - .10 * n, n ? .55 : .7);
       line(...(n ? edge(1, fl[n]) : L)); line(...(n ? edge(-1, fr[n]) : Rr));
     }
   }
 
   function jelly(j, t) {
-    const u = j.size * Math.min(H, W * .8) / LENGTH * dpr;   // pixels per unit; narrow windows size it by width
+    const u = j.size * Math.max(W, H * 1.1) / 1536 * dpr;   // pixels per unit: sized by the window's width, so it spans the page
     const phase = t * 1.5 * j.tempo + j.seed, beat = (phase / (2 * Math.PI)) % 1;
     const c = beat < .32 ? sstep(0, .32, beat) : 1 - sstep(.32, 1, beat);     // a quick squeeze, then a slow relax
     const glide = Math.sin(Math.PI * Math.min(1, beat / .7));                 // the push forward that each squeeze gives
