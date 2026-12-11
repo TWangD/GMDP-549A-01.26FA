@@ -1,8 +1,8 @@
 """Landing page: renders the PARTS of the cyborg jellyfish as realistically shaded glass and chrome sprites.
 
 Usage: python tools/chrome_jellyfish.py img/jelly [scale]
-  Writes bell.png, hub.png, link.png, joint.png, plate.png. js/jellyfish.js assembles and animates them:
-  tentacles are chains of link + joint, oral arms are chains of plate, the bell pulses on its bearing ring.
+  Writes bell.png, hub.png and joint.png (the small glass bead). js/jellyfish.js places and animates them,
+  and draws the flowing arms and tentacles itself.
   scale = pixels per unit (default 3). All sizes below are in units; js/jellyfish.js uses the same units.
 
 How it works: every part is a real surface, not a flat drawing. Each pixel gets a depth (how far the
@@ -173,43 +173,18 @@ def hub(scale):
     return chrome(np.fmax(np.fmax(z, collar), ball), scale, seed=5)
 
 
-def link(scale):
-    """18 x 44 units. One tentacle link: a rod with a collar at each end. Chains of these make a tentacle."""
-    x, y = grid(18, 44, scale)
-    bx = x - 9
-    rho = 3.1 + 2.3 * (gauss(y - 9, 3.2) + gauss(y - 35, 3.2)) + .5 * np.cos((y - 22) * .9) * (np.abs(y - 22) < 9)
-    z = np.where((np.abs(bx) < rho) & (y > 3) & (y < 41), np.sqrt(np.clip(rho ** 2 - bx ** 2, 0, None)), np.nan)
-    return chrome(z, scale, seed=7, polish=.25, outline=.35, glass=rho < 4.3)      # glass rod, chrome collars
-
-
 def joint(scale):
-    """22 x 22 units. A ball joint with a pin through it, drawn between links."""
+    """22 x 22 units. A glass bead on a chrome pin, strung along the tentacles."""
     x, y = grid(22, 22, scale)
     d = np.hypot(x - 11, y - 11)
     z = np.where(d < 9, 9 * dome(d, 9) - 1.6 * gauss(d - 5.4, .9) + 2.2 * dome(d, 2.6), np.nan)
     return chrome(z, scale, seed=9, polish=.2, outline=.45, glass=d > 3)             # glass bead on a chrome pin
 
 
-def plate(scale):
-    """96 x 64 units. One arm segment: a curved, scalloped armour plate on a pivot. Overlapping chains make an oral arm."""
-    x, y = grid(96, 64, scale)
-    bx = x - 48
-    top = 8 + 10 * (bx / 44) ** 2
-    bottom = 50 + 6 * np.abs(np.cos(bx * np.pi / 29.3)) ** .7 - 9 * (bx / 44) ** 2
-    inside = (np.abs(bx) < 44) & (y > top) & (y < bottom)
-    t = (y - top) / np.maximum(bottom - top, 1)
-    z = 15 * np.sqrt(np.clip(1 - (bx / 44) ** 2, 0, 1)) * (.55 + .45 * np.sin(np.pi * np.clip(t, 0, 1) ** .8))
-    z += 4.2 * np.sin(bx * .43 + 3 * t) * t                                 # ruffle toward the free edge
-    z -= 3 * gauss(y - top - 9, 1.4) * (np.abs(bx) < 36)                    # seam under the pivot bar
-    d = np.hypot(bx, y - 14)
-    z += 2 * (1 - sstep(4, 5, d)) + 3 * dome(d, 2.4)                         # a small pivot pin
-    return chrome(np.where(inside, z, np.nan), scale, seed=11, polish=.5, outline=.4, glass=d > 5)   # glass plate, chrome pin
-
-
 if __name__ == '__main__':
     out = sys.argv[1]
     scale = float(sys.argv[2]) if len(sys.argv) > 2 else 3
-    for name, make, s in (('bell', bell, scale), ('hub', hub, scale), ('link', link, scale * 2), ('joint', joint, scale * 2), ('plate', plate, scale)):
+    for name, make, s in (('bell', bell, scale), ('hub', hub, scale), ('joint', joint, scale * 2)):
         im = make(s)
         im.save(f'{out}/{name}.png', optimize=True)
         print(f'{name}.png', im.size)
