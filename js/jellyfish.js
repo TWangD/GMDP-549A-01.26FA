@@ -1,4 +1,4 @@
-// Landing page: assembles and animates the cyborg jellyfish from the chrome parts in img/jelly/
+// Landing page: assembles and animates the cyborg jellyfish from the glass and chrome parts in img/jelly/
 // (made by tools/chrome_jellyfish.py). Nothing here is a fixed drawing: every tentacle is a chain of
 // links and ball joints, every oral arm a chain of pivoting plates, and the bell pulses.
 // All measurements are in the same units as the Python script (bell radius = 200).
@@ -8,11 +8,11 @@
   // One entry per jellyfish. x, y: where the top of the bell sits, as a fraction of the stage.
   // size: bell-to-tentacle-tip length as a fraction of the stage height. tilt: lean in radians.
   // current: how hard the water pushes the tentacles sideways (+ right, - left). tempo: speed.
+  // depth: 1 = close to the viewer and crisp, lower = further away and fainter.
   const JELLIES = [
-    { x: .17, y: .10, size: .84, tilt: -.16, current: -.55, tempo: 1.00, tentacles: 13, arms: 5, seed: 1.3 },
-    { x: .39, y: .16, size: .40, tilt:  .20, current:  .45, tempo: 1.35, tentacles: 11, arms: 4, seed: 4.1 },
-    { x: .60, y: .03, size: .98, tilt:  .10, current:  .50, tempo: .85,  tentacles: 15, arms: 6, seed: 2.6 },
-    { x: .86, y: .12, size: .58, tilt:  .24, current:  .60, tempo: 1.15, tentacles: 11, arms: 5, seed: 7.7 },
+    { x: .70, y: .05,  size: 1.55, tilt:  .30, current:  .62, tempo: .62,  tentacles: 17, arms: 6, seed: 2.6, depth: 1 },
+    { x: .15, y: .46,  size: .50,  tilt: -.34, current: -.70, tempo: 1.05, tentacles: 13, arms: 5, seed: 1.3, depth: .82 },
+    { x: .40, y: .20,  size: .15,  tilt:  .55, current:  .50, tempo: 1.60, tentacles: 9,  arms: 4, seed: 7.7, depth: .5 },
   ];
   const LENGTH = 960;        // units from bell top to the longest tentacle tip, used for sizing
   const LINKS = 28;          // links per tentacle
@@ -113,6 +113,7 @@
     const c = Math.cos(tilt) * u, s = Math.sin(tilt) * u;
     const m = [c, s, -s, c, cx, cy, u];
     const squeeze = 1 - .05 * pulse;                   // the bell narrows as it pushes water out
+    ctx.globalAlpha = j.depth || 1;
     const back = [], front = [];
     for (let k = 0; k < j.tentacles; k++) {
       const az = (k + .5) / j.tentacles * Math.PI * 2;
@@ -135,14 +136,14 @@
   }
 
   // If the computer can't keep up, draw at a lower resolution instead of stuttering.
-  let slow = 0, cap = 2;
+  let slow = 0, cap = 2, last = 0;
   function frame(now) {
     if (!document.hidden) {
-      const t0 = performance.now();
       draw(reduce.matches ? 3 : (now - start) / 1000);
-      slow = performance.now() - t0 > 20 ? slow + 1 : 0;
+      slow = last && now - last > 30 ? slow + 1 : 0;   // frames arriving slower than about 33 a second
       if (slow > 30 && cap > 1) { cap = 1; slow = 0; resize(); }
     }
+    last = now;
     if (!reduce.matches) requestAnimationFrame(frame);
   }
   new ResizeObserver(() => { resize(); if (!pending) draw(reduce.matches ? 3 : (performance.now() - start) / 1000); }).observe(canvas);

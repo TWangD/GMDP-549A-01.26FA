@@ -1,4 +1,4 @@
-"""Landing page: renders the PARTS of the cyborg jellyfish as high-contrast glass and chrome sprites.
+"""Landing page: renders the PARTS of the cyborg jellyfish as realistically shaded glass and chrome sprites.
 
 Usage: python tools/chrome_jellyfish.py img/jelly [scale]
   Writes bell.png, hub.png, link.png, joint.png, plate.png. js/jellyfish.js assembles and animates them:
@@ -7,16 +7,12 @@ Usage: python tools/chrome_jellyfish.py img/jelly [scale]
 
 How it works: every part is a real surface, not a flat drawing. Each pixel gets a depth (how far the
 surface bulges toward the viewer), the depth gives a surface direction, and that direction mirrors an
-imaginary studio (LIGHT_BANDS). The mirror image is then cut to pure black and white. Because the parts
+imaginary photo studio (studio() and SOFTBOXES): polished metal reflects it fully, glass mostly at its edges. Because the parts
 are described in depth, the same numbers can become a 3D model later.
 """
 import sys
 import numpy as np
 from PIL import Image, ImageFilter
-
-# What the chrome mirrors, as bands of light. Positions run from 0 (facing the viewer) to 1 (the upper rim
-# of a round form) and to -1 (the lower rim). Everything outside a band is ink.
-LIGHT_BANDS = [(.04, .30), (.50, .585), (.81, .90), (-.40, -.07), (-.70, -.60)]
 
 R = 200                                # bell radius
 BELL_TALL = .98                        # bell height / radius
@@ -38,16 +34,37 @@ def noise(shape, cell, rng):
     return np.asarray(Image.fromarray(small).resize((shape[1], shape[0]), Image.BICUBIC), dtype=np.float32)
 
 
-# Glass: clear with a faint white tint, sharp white highlights, and ink only where the surface turns away.
-GLASS_TINT = .13                       # how milky the clear glass is (0 = invisible, 1 = solid white)
-GLASS_HIGHLIGHTS = [(.10, .145), (.50, .585), (.81, .90)]
-GLASS_SHADOW = (-.66, -.60)            # one thin dark band, like a refraction line
-GLASS_LINE = .007                      # thickness of the fine reflection outlines drawn inside the glass
+# The studio every part mirrors, as soft grey values. Position 0 faces the viewer, +1 is the upper rim of a
+# round form, -1 the lower rim. A bright sky above a dark floor gives polished metal its horizon line.
+def studio(q):
+    sky = .93 - .55 * sstep(.05, .95, q)                    # bright at the horizon, deeper overhead
+    floor = .06 + .40 * sstep(.10, .95, -q)                 # dark just under the horizon, lifting toward the bottom
+    L = np.where(q >= 0, sky, floor)
+    L = L + (.93 - .06) * (sstep(-.02, .02, q) - (q >= 0))  # soften the horizon itself
+    for lo, hi, gain in SOFTBOXES:                          # studio lights
+        L = L + gain * sstep(lo - .02, lo + .02, q) * (1 - sstep(hi - .02, hi + .02, q))
+    return np.clip(L, 0, 1)
+
+
+SOFTBOXES = [(.12, .26, .10), (.50, .585, .45), (.81, .90, .30), (-.70, -.60, .30)]
+
+# Glass: mostly clear; it shows as reflections that get stronger where the surface turns away, a darker
+# edge where you look through more glass, and small sharp highlights from the studio lights.
+GLASS_TINT = .07                       # faint white body of the glass (0 = invisible)
+GLASS_EDGE = .62                       # how dark the thick edges get
+GLASS_REFLECT = .75                    # strength of the mirror-like reflections at grazing angles
+GLASS_HIGHLIGHTS = [(.10, .135), (.52, .575), (.83, .88)]
+
+
+def over(c0, a0, c1, a1):
+    """Lay (c1, a1) over (c0, a0); colours are straight, not premultiplied."""
+    a = a1 + a0 * (1 - a1)
+    return (c1 * a1 + c0 * a0 * (1 - a1)) / np.maximum(a, 1e-6), a
 
 
 def chrome(depth, scale, seed=1, polish=1.0, outline=.7, glass=None):
-    """Depth map (NaN = empty) -> RGBA image: white light, black ink, transparent ground.
-    glass: optional mask of the pixels that are glass and not chrome."""
+    """Depth map (NaN = empty) -> RGBA image with soft, photographic shading on a transparent ground.
+    glass: optional mask of the pixels that are glass and not metal."""
     rng = np.random.default_rng(seed)
     h, w = depth.shape
     mask = ~np.isnan(depth)
@@ -58,29 +75,30 @@ def chrome(depth, scale, seed=1, polish=1.0, outline=.7, glass=None):
     nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1)
     rx, ry, rz = -2 * nz * nz * gx, -2 * nz * nz * gy, 2 * nz * nz - 1
     p = np.arctan2(-ry, rz) / np.pi
-    q = p + .035 * np.sin(4.6 * rx + 1.7) + .02 * np.sin(11 * rx - 6 * p) + .06 * polish * noise((h, w), int(90 * scale), rng)
-    light = np.zeros_like(q)
-    for lo, hi in LIGHT_BANDS:
-        light += sstep(lo - .009, lo + .009, q) * (1 - sstep(hi - .009, hi + .009, q))
-    light = np.clip(light, 0, 1)
-    light[bad] = 0
-    k = 2 * int(round(outline * scale)) + 1
-    a = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(k)), np.float32)
-    lum = np.where(mask, light, 0)
-    a = a / 255
+    q = p + .035 * np.sin(4.6 * rx + 1.7) + .02 * np.sin(11 * rx - 6 * p) + .05 * polish * noise((h, w), int(90 * scale), rng)
+    grain = .018 * rng.standard_normal((h, w)).astype(np.float32)           # micro texture of the surface
+    metal = studio(q) * (.80 + .20 * sstep(.05, .5, nz)) + grain            # edges that turn away fall off a little
+    metal = np.where(bad, .04, np.clip(metal, 0, 1))
+    k = 2 * int(round(outline * .5 * scale)) + 1
+    a = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(k)), np.float32) / 255
+    lum = np.where(mask, metal, .03)
     if glass is not None:
-        band = lambda lo, hi: sstep(lo - .009, lo + .009, q) * (1 - sstep(hi - .009, hi + .009, q))
-        hi_ = np.clip(sum(band(lo, hi) for lo, hi in GLASS_HIGHLIGHTS), 0, 1)
-        lines = sum(gauss(q - e, GLASS_LINE) for lo, hi in LIGHT_BANDS for e in (lo, hi))   # reflections drawn as outlines only
-        ink = np.clip(1 - sstep(.26, .58, nz) + .7 * band(*GLASS_SHADOW) + .85 * lines, 0, 1)   # edges that turn away, shadow band, outlines
-        ink = np.where(bad, 1, ink)
-        g_alpha = np.clip(GLASS_TINT + (1 - GLASS_TINT) * np.maximum(hi_ * .95, ink), 0, 1)
-        g_lum = np.where((ink > hi_ * .95) & (ink > GLASS_TINT), 0, 1)
+        band = lambda lo, hi: sstep(lo - .012, lo + .012, q) * (1 - sstep(hi - .012, hi + .012, q))
+        graze = 1 - nz
+        c, al = np.full_like(q, 1.0), np.full_like(q, GLASS_TINT)                         # the faint body
+        c, al = over(c, al, .05, GLASS_EDGE * sstep(.25, .85, graze))                     # thick, dark edges
+        fres = .04 + .96 * graze ** 3
+        c, al = over(c, al, studio(q), np.clip(GLASS_REFLECT * fres, 0, 1))               # reflections
+        spec = np.clip(sum(band(lo, hi) for lo, hi in GLASS_HIGHLIGHTS), 0, 1)
+        c, al = over(c, al, 1.0, .92 * spec)                                              # highlights
+        c = np.clip(c + grain * .5, 0, 1)
+        c, al = np.where(bad, .05, c), np.where(bad, .8, al)
         g = glass & mask
-        lum = np.where(g, g_lum, lum)
-        a = np.where(g, g_alpha, a)
-    lum = lum * 255
-    return Image.fromarray(np.dstack([lum, lum, lum, a * 255]).astype(np.uint8), 'RGBA')
+        lum = np.where(g, c, lum)
+        a = np.where(g, al, a)
+    rgba = np.dstack([lum * 255, lum * 255, np.clip(lum * 1.02, 0, 1) * 255, a * 255]).astype(np.uint8)
+    im = Image.fromarray(rgba, 'RGBA')
+    return im.filter(ImageFilter.GaussianBlur(.35 * scale / 3))                           # take the digital edge off
 
 
 def bell(scale):

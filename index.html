@@ -19,8 +19,8 @@ h1{margin:0;font:600 clamp(44px,7.4vw,112px)/.88 "Big Shoulders Display","Arial 
 .bar{height:2.5px;background:#000;margin:clamp(14px,1.6vw,22px) 0 clamp(20px,3vw,44px)}
 /* The jellyfish: a canvas stage between the title and the cards. js/jellyfish.js builds each one from the
    chrome parts in img/jelly/ and moves every link, joint and plate. The stage bleeds a little past the page margins. */
-.hero{position:relative;aspect-ratio:16/7.4;margin:0 calc(-1*clamp(24px,4vw,64px)) clamp(28px,4vw,56px);pointer-events:none}
-.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero{position:relative;aspect-ratio:16/8.2;margin:0 calc(-1*clamp(24px,4vw,64px)) clamp(28px,4vw,56px);pointer-events:none}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
 @media (max-width:700px){.hero{aspect-ratio:1/1}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(24px,3vw,48px) clamp(20px,2.4vw,40px)}
 .card{display:block;color:#000;text-decoration:none}
@@ -39,7 +39,7 @@ a.card:focus-visible{outline:0}
 <body>
 <h1>GMDP-549A-01.26FA</h1>
 <div class="bar"></div>
-<div class="hero"><canvas id="jellies" role="img" aria-label="Chrome cyborg jellyfish drifting: plated bells on ball-bearing rings, ribbed machine throats, arms of pivoting plates and tentacles made of links and ball joints that ripple in the current."></canvas></div>
+<div class="hero"><canvas id="jellies" role="img" aria-label="Three glass and chrome cyborg jellyfish at very different sizes: plated glass bells on ball-bearing rings, ribbed machine throats, arms of pivoting plates and tentacles made of links and ball joints that ripple in the current."></canvas></div>
 <main class="grid">
  <a class="card" href="project-1/"><span class="thumb"><img style="object-position:0 50%" src="thumbs/project-1.jpg" alt="Castaic Lake motion poster" width="1280" height="720"></span><span class="cap"><b>01</b>Project 1</span></a>
  <div class="card empty" aria-hidden="true"><span class="thumb"></span><span class="cap"><b>02</b></span></div>
