@@ -184,28 +184,34 @@
     const xs = [], ys = [];
     // it starts at the point of the rim that lies furthest toward `side` (a direction on the page)
     const want = heading(j, T.side), wx = Math.sin(want), wy = Math.cos(want);
-    // (a blend of the rim points near that extreme, so the root glides round the rim instead of hopping from point to point)
-    const pts = []; let best = -1e9;
-    for (let n = 0; n < 96; n++) { const p = b.at(1, n / 96 * 2 * Math.PI), d = p[0] * wx + (p[1] - b.hb * .5) * wy; pts.push([p[0], p[1], d]); if (d > best) best = d; }
-    let x = 0, y = 0, sum = 0;
-    for (const p of pts) { const w = Math.exp((p[2] - best) / 7); x += p[0] * w; y += p[1] * w; sum += w; }
-    x /= sum; y /= sum;
+    // (the place round the rim is a blend of those near that extreme, so the root glides round the rim instead of
+    // hopping; the root itself is then a point of the hem line, so the tentacle is joined to the bell)
+    const ds = []; let best = -1e9;
+    for (let n = 0; n < 96; n++) { const p = b.at(1, n / 96 * 2 * Math.PI), d = p[0] * wx + (p[1] - b.hb * .5) * wy; ds.push(d); if (d > best) best = d; }
+    let pc = 0, ps = 0;
+    for (let n = 0; n < 96; n++) { const w = Math.exp((ds[n] - best) / 7), phi = n / 96 * 2 * Math.PI; pc += Math.cos(phi) * w; ps += Math.sin(phi) * w; }
+    const root = Math.atan2(ps, pc), p1 = b.at(1, root), p0 = b.at(.90, root);
+    let x = p1[0], y = p1[1];
+    const grown = Math.atan2(p1[0] - p0[0], p1[1] - p0[1]);   // the way the bell's own pleat runs into the hem: the tentacle grows on from it
     for (let i = 0; i <= N; i++) {
       const s = i / N;
       xs.push(x); ys.push(y);
       const psi = T.from + (T.via - T.from) * sstep(0, T.bend, s) + (T.to - T.via) * sstep(T.bend, T.bend + (1 - T.bend) * .5, s)
-        + sstep(0, .25, s) * (.26 * Math.sin(s * 3.4 + k * 2.3 + .10 * t) + .15 * Math.sin(s * 7.9 + k * 4.1 - .14 * t) + .07 * Math.sin(s * 15 + k * 1.3))   // slack: it hangs in loose uneven curves
+        + sstep(.02, .22, s) * (.36 * Math.sin(s * 3.4 + k * 2.3 + .10 * t) + .22 * Math.sin(s * 7.9 + k * 4.1 - .14 * t) + .10 * Math.sin(s * 15 + k * 1.3))   // slack: it hangs in loose uneven curves
+        + .55 * s * s * Math.sin(s * 5.2 + k * 3.1 + .08 * t)                                                 // and wanders more and more toward its free end
         + SWAY * (.02 + .10 * s) * Math.sin(t * .45 * j.tempo - s * 5 + k * 1.7 + j.seed)                      // a wide slow wave
         + SWAY * .04 * Math.sin(t * .8 * j.tempo - s * 11 + k)
         + .16 * (1 - s) * (1 - s) * (.5 - b.c) + .07 * (1 - s) * Math.sin(phase - s * 5);               // each pulse flicks it
-      const a = heading(j, psi);
+      let a = heading(j, psi), turn = grown - a;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      a += turn * (1 - sstep(0, .16, s));                  // it leaves the rim the way the bell is going, then eases into its own sweep
       x += Math.sin(a) * step; y += Math.cos(a) * step;
     }
     const PARTS = 8;                                     // drawn in overlapping pieces so its weight can change along it
     for (let n = 0; n < PARTS; n++) {
       const f = (n + .5) / PARTS, grow = 1 + (T.near - 1) * f, i0 = Math.floor(n * N / PARTS), i1 = Math.min(N, Math.floor((n + 1) * N / PARTS) + 1);
       pen(Math.min(.62, .30 + .12 * grow), .55 * grow); line(xs.slice(i0, i1 + 1), ys.slice(i0, i1 + 1));
-      if (T.beads) { dotsBegin(); dotRow(xs, ys, i0, Math.min(N, Math.floor((n + 1) * N / PARTS)), Math.max(1, Math.round(LENGTH * T.len / PARTS / (3.3 * Math.max(1, grow * .8) * px))), .45 * Math.max(.8, grow) * px, 3 * grow * px); dotsEnd(.7); }
+      if (T.beads) { dotsBegin(); dotRow(xs, ys, i0, Math.min(N, Math.floor((n + 1) * N / PARTS)), Math.max(1, Math.round(LENGTH * T.len / PARTS / (3.3 * Math.max(1, grow * .8) * px))), .45 * Math.max(.8, grow) * px, 3 * grow * px * sstep(0, .3, f)); dotsEnd(.7); }
     }
   }
 
