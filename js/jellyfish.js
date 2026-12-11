@@ -264,7 +264,7 @@
   }
 
   // The draughtsman's marks on the main jellyfish: centre line, a height dimension set off to one side, a construction
-  // ellipse round the rim, the bell's lean measured from the vertical, and station balloons down the longest arm.
+  // ellipse round the rim, the bell's lean measured from the vertical, and station ticks down the longest arm.
   // No figures: the marks alone.
   function drafting(b, j, m, tilt, path) {
     const cross = (x, y, r) => { seg(x - r, y, x + r, y); seg(x, y - r, x, y + r); };
@@ -287,10 +287,9 @@
     if (path) {                                                                           // stations down the longest arm
       const [cx, cy, nx, ny] = path;
       for (let n = 1; n <= 11; n++) {
-        const i = Math.round(n * VEIL / 12), o = n % 2 ? 1 : -1, bx = cx[i] + nx[i] * 150 * o, by = cy[i] + ny[i] * 150 * o;
+        const i = Math.round(n * VEIL / 12), o = n % 2 ? 1 : -1;
         pen(.55, .55); seg(cx[i] - nx[i] * 14, cy[i] - ny[i] * 14, cx[i] + nx[i] * 14, cy[i] + ny[i] * 14);     // a tick across the rib
         seg(cx[i] + nx[i] * 84 * o, cy[i] + ny[i] * 84 * o, cx[i] + nx[i] * 138 * o, cy[i] + ny[i] * 138 * o);  // leader out past the frill
-        ctx.beginPath(); ctx.arc(bx, by, 12 * px, 0, 7); ctx.stroke();                                           // balloon
       }
     }
   }
