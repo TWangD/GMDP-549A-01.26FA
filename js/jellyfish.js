@@ -228,6 +228,9 @@
     for (let k = 0; k < j.tentacles; k++) if (Math.cos(around(k)) < 0) tentacle(b, j, t, k, around(k), phase);   // those on the far side
     bell(b, m);
     for (let k = ARMS.length - 1; k >= 0; k--) arm(b, j, t, k);   // the arms come out of the opening, toward us
+    const g = ctx.createRadialGradient(0, b.hb * .30, 0, 0, b.hb * .30, 85);   // the arms fade into the depth of the bell where they begin
+    g.addColorStop(0, 'rgba(240,241,243,.96)'); g.addColorStop(.45, 'rgba(240,241,243,.8)'); g.addColorStop(1, 'rgba(240,241,243,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, b.hb * .30, 85, 0, 7); ctx.fill();
     for (let k = 0; k < j.tentacles; k++) if (Math.cos(around(k)) >= 0) tentacle(b, j, t, k, around(k), phase);
     ctx.setLineDash([]);
   }
