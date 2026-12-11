@@ -171,8 +171,12 @@
     const xs = [], ys = [];
     // it starts at the point of the rim that lies furthest toward `side` (a direction on the page)
     const want = heading(j, T.side), wx = Math.sin(want), wy = Math.cos(want);
-    let x = 0, y = 0, best = -1e9;
-    for (let n = 0; n < 48; n++) { const p = b.at(1, n / 48 * 2 * Math.PI), d = p[0] * wx + (p[1] - b.hb * .5) * wy; if (d > best) { best = d; x = p[0]; y = p[1]; } }
+    // (a blend of the rim points near that extreme, so the root glides round the rim instead of hopping from point to point)
+    const pts = []; let best = -1e9;
+    for (let n = 0; n < 96; n++) { const p = b.at(1, n / 96 * 2 * Math.PI), d = p[0] * wx + (p[1] - b.hb * .5) * wy; pts.push([p[0], p[1], d]); if (d > best) best = d; }
+    let x = 0, y = 0, sum = 0;
+    for (const p of pts) { const w = Math.exp((p[2] - best) / 7); x += p[0] * w; y += p[1] * w; sum += w; }
+    x /= sum; y /= sum;
     for (let i = 0; i <= N; i++) {
       const s = i / N;
       xs.push(x); ys.push(y);
@@ -226,7 +230,7 @@
       const a = heading(j, psi);
       cx.push(x); cy.push(y); nx.push(Math.cos(a)); ny.push(-Math.sin(a));
       const twist = s * 9 + A.phase - t * .30 * j.tempo;
-      const turnOn = (.45 + .55 * Math.abs(Math.cos(twist))) * (1 - sstep(.86, 1, i / VEIL));           // face-on or edge-on as it twists; thins away at the tip
+      const turnOn = (.45 + .55 * (.5 + .5 * Math.cos(2 * twist))) * (1 - sstep(.86, 1, i / VEIL));           // face-on or edge-on as it twists; thins away at the tip
       const mass = POSE.crumple * sstep(0, .07, s) * (1 - sstep(.10, POSE.massEnd, s));                                       // the crumpled mass under the bell
       const half = 24 * A.wide * (1 - .50 * s) * turnOn * sstep(0, .10, s) * (1 + .5 * mass);
       const frill = A.wide * (30 * (1 - .45 * s) + 46 * mass) * turnOn * sstep(.01, .08, s);
@@ -335,6 +339,9 @@
     ctx.setLineDash([]);
   }
 
+  // Nothing pops in: each sheet fades up once it has been drawn.
+  function reveal(el, to) { requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = to; })); }
+  canvas.style.opacity = 0; canvas.style.transition = 'opacity 2.5s ease'; reveal(canvas, 1);
   function one(j, t) {
     POSE = POSES[j.set]; ARMS = ARM_SETS[j.set]; TENTACLES = TENTACLE_SETS[j.set]; WARP = WARPS[j.set];
     jelly(j, t);
@@ -348,14 +355,14 @@
       let c = sheets[n];
       if (!c) {
         c = sheets[n] = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true');
-        c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:' + j.ink;
-        canvas.before(c);
+        c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:0;transition:opacity 2.5s ease';
+        canvas.before(c); reveal(c, j.ink);
       }
       const stale = c.width !== w || c.height !== h;
       if (!(fresh || stale || tick % BEHIND.length === n)) return;
       if (stale) { c.width = w; c.height = h; }
       ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
-      one(j, t);
+      one(j, 2 + (t - 2) * .6);                          // the faint ones run on a slower clock still
     });
     tick++; ctx = front; dpr = keep;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
