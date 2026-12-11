@@ -21,7 +21,7 @@
   const ONLY = new URLSearchParams(location.search).get('pose');
   // set: 0 = the hanging pose, 1 = the arching pose. x, y: where the top of the bell sits, as a fraction of the window.
   // size: scale. tilt: which way the bell points (0 = straight up, -1.57 = to the left). ink: strength (1 = full).
-  const FRONT = { set: 0, x: .33, y: .27, size: 1.0, tilt: -.55, tempo: .62, seed: 2.6, ink: 1 };
+  const FRONT = { set: 0, x: .33, y: .21, size: 1.0, tilt: -.55, tempo: .62, seed: 2.6, ink: 1 };
   const GHOSTS = [                                       // the faint ones behind, drawn in this order
     { set: 1, x: .80, y: .22, size: .34, tilt: -.35, tempo: .40, seed: 8.0, ink: .09 },
     { set: 0, x: .90, y: .52, size: .50, tilt: .45,  tempo: .45, seed: 1.2, ink: .10 },
@@ -34,7 +34,7 @@
   // how the arms leave the bell: the direction they lift to (null = straight out of the mouth), where along their
   // length they turn to fall, how big the crumpled mass by the mouth is and how far down it reaches, the bell's turn toward us
   const POSES = [
-    { lift: null, turn: [.16, .50], crumple: 1.2, massEnd: .80, longest: 1.55, view: .72 },
+    { lift: null, turn: [.16, .50], crumple: 1.2, massEnd: .80, longest: 1.55, view: .84 },
     { lift: -.36, turn: [.26, .62], crumple: 1, massEnd: .42, longest: 2.45, view: .60 },
   ];
   let POSE = POSES[0], ARMS, TENTACLES, WARP;
