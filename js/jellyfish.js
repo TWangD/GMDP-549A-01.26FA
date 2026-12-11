@@ -53,7 +53,7 @@
 
   function resize() {
     const r = canvas.getBoundingClientRect();
-    dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt((+new URLSearchParams(location.search).get('px') || 3.2e6) / Math.max(1, r.width * r.height)));   // sharp, but never more pixels than can be redrawn smoothly
+    dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / Math.max(1, r.width * r.height)));   // sharp, but never more pixels than can be redrawn smoothly
     W = r.width; H = r.height;
     canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr));
   }
@@ -329,7 +329,7 @@
     const u = j.size * Math.max(W, H * 1.1) / 1536 * dpr;   // pixels per unit: sized by the window's width, so it spans the page
     const phase = t * 1.5 * j.tempo + j.seed, beat = (phase / (2 * Math.PI)) % 1;
     const c = .86 - .5 * PULSE * Math.cos(2 * Math.PI * beat);                // an even, gentle squeeze and release
-    const glide = Math.sin(Math.PI * Math.min(1, beat / .7));                 // the push forward that each squeeze gives
+    const glide = .5 - .5 * Math.cos(2 * Math.PI * beat);                    // the push forward that each squeeze gives, eased in and out
     const tilt = j.tilt + .10 * DRIFT * Math.sin(t * .21 + j.seed);
     VIEW = -(POSE.view + .10 * DRIFT * Math.sin(t * .17 + j.seed * 3));     // the bell slowly rolls toward us and away
     const cos = Math.cos(tilt) * u, sin = Math.sin(tilt) * u;
